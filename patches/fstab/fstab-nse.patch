@@ -1,0 +1,31 @@
+--- a/arch/arm64/boot/dts/xiaomi/common/xiaomi_common.dtsi
++++ b/arch/arm64/boot/dts/xiaomi/common/xiaomi_common.dtsi
+@@ -247,3 +247,28 @@
+ 	mi,limit_pd_vbus = <1>;
+ 	mi,pd_vbus_max_limit = <9000000>;
+ };
++
++/* NSE Fstab appended by compile.sh */
++&firmware {
++	android {
++		fstab {
++			compatible = "android,fstab";
++			system {
++				compatible = "android,system";
++				dev = "/dev/block/platform/soc/1d84000.ufshc/by-name/system";
++				type = "ext4";
++				mnt_flags = "ro,barrier=1,discard";
++				fsmgr_flags = "wait";
++				status = "ok";
++			};
++			vendor {
++				compatible = "android,vendor";
++				dev = "/dev/block/platform/soc/1d84000.ufshc/by-name/vendor";
++				type = "ext4";
++				mnt_flags = "ro,barrier=1,discard";
++				fsmgr_flags = "wait";
++				status = "ok";
++			};
++		};
++	};
++};
