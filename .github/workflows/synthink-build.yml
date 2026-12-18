@@ -7,6 +7,7 @@ on:
     paths:
       - 'arch/arm64/configs/vendor/synthink_defconfig'
       - 'compile.sh'
+      - 'packaging/beryllium-anykernel.sh'
       - 'gcompile.sh'
       - 'drivers/input/touchscreen/focaltech_touch_mi/**'
       - '.github/workflows/synthink-build.yml'
@@ -78,6 +79,9 @@ jobs:
           ZIP_FILE="$(find out/zip -maxdepth 1 -type f -name 'SynThinkV1*.zip' -print -quit)"
           test -n "$ZIP_FILE"
           unzip -t "$ZIP_FILE"
+          unzip -p "$ZIP_FILE" anykernel.sh | grep -qx "device.name1=beryllium"
+          unzip -p "$ZIP_FILE" anykernel.sh | grep -qx "BLOCK=/dev/block/bootdevice/by-name/boot;"
+          unzip -p "$ZIP_FILE" anykernel.sh | grep -qx "IS_SLOT_DEVICE=0;"
           sha256sum "$ZIP_FILE" | tee out/zip/SHA256SUMS.txt
           echo "FLASHABLE_ZIP=$ZIP_FILE" >> "$GITHUB_ENV"
 
