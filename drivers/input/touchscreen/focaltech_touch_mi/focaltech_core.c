@@ -2264,6 +2264,9 @@ err_power_init:
 err_input_init:
 	if (ts_data->ts_workqueue)
 		destroy_workqueue(ts_data->ts_workqueue);
+	if (fts_data == ts_data)
+		fts_data = NULL;
+
 	devm_kfree(&client->dev, ts_data);
 
 	FTS_FUNC_EXIT();
@@ -2341,6 +2344,9 @@ static int fts_ts_remove(struct i2c_client *client)
 
 	kfree_safe(ts_data->point_buf);
 	kfree_safe(ts_data->events);
+
+	if (fts_data == ts_data)
+		fts_data = NULL;
 
 	devm_kfree(&client->dev, ts_data);
 
