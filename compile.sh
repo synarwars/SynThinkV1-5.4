@@ -337,6 +337,7 @@ package_zip() {
     local image="${OUT_DIR}/arch/arm64/boot/${KERNEL_IMAGE}"
     [[ -f "$image" ]] || { log_error "Missing kernel image: ${image}"; exit 1; }
     [[ -f "${ANYKERNEL_DIR}/anykernel.sh" ]] || { log_error "AnyKernel3 not found at ${ANYKERNEL_DIR}"; exit 1; }
+    [[ -f "$KERNEL_DIR/packaging/beryllium-anykernel.sh" ]] || { log_error "Missing beryllium installer configuration"; exit 1; }
 
     log_step "Packaging AnyKernel3: ${KERNEL_NAME}.zip"
 
@@ -345,6 +346,8 @@ package_zip() {
     mkdir -p "$stage"
     cp -a "${ANYKERNEL_DIR}/." "$stage/"
     rm -rf "$stage/.git" "$stage/.idea" "$stage/.github"
+    # Never ship AnyKernel3 upstream placeholder targets (e.g. maguro).
+    cp "$KERNEL_DIR/packaging/beryllium-anykernel.sh" "$stage/anykernel.sh"
 
     cp "$image" "$stage/${KERNEL_IMAGE}"
     printf '%s\n' "$KERNEL_NAME" > "$stage/kernel_name"
