@@ -158,3 +158,11 @@ Reference: https://github.com/umrsrn1318/akedore-neo (Linux 5.4.302 for berylliu
 - Both controllers share reset GPIO 32 and interrupt GPIO 31. This change corrects NVT binding but does not prove probe arbitration, firmware, IRQ, touch reports, DT2W or suspend/resume. Those remain hardware acceptance tests.
 - CI now watches the actual `nt36xxx_los/` active NVT driver path and validates both selected MI driver symbols and their DTS compatible strings. Pull requests targeting `main` also run the build workflow.
 - No display fix, boot success, or runtime touchscreen success is claimed by this source-level correction.
+
+
+## Boot-stability configuration candidate — 2026-12-18
+
+- Compared `vendor/synthink_defconfig` with the repository's recorded known-booting baseline defconfig. The relevant optimization delta was that the current candidate enabled Clang ThinLTO while the baseline selected `CONFIG_LTO_NONE=y`.
+- For the next boot candidate, restored the baseline non-LTO choice while keeping ZyC Clang 15.0.7, the current kernel sources, and the existing display clock/panel definitions unchanged.
+- CI now asserts `CONFIG_LTO_NONE=y` and rejects enabled `CONFIG_LTO`, `CONFIG_LTO_CLANG`, or `CONFIG_THINLTO`. This is a controlled diagnostic to reduce variables during boot recovery, not a claim that ThinLTO caused the black screen.
+- The next artifact must pass a full clean build and ZIP checks. Only a real POCO F1 boot to visible Android homescreen can establish whether this configuration improves the black-screen regression.
