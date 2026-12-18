@@ -1225,13 +1225,7 @@ static void nvt_irq_enable(bool enable)
 #ifdef CONFIG_NOVATEK_TRUSTED_TOUCH
 			/* trusted_touch_underway is set in LA only */
 			if (atomic_read(&ts->trusted_touch_underway))
-				if (!ts->irq_wake_enabled) {
-			ret = enable_irq_wake(ts->client->irq);
-			if (!ret)
-				ts->irq_wake_enabled = true;
-			else
-				NVT_ERR("enable_irq_wake failed: %d\\n", ret);
-		}
+				enable_irq_wake(ts->client->irq);
 			else
 				enable_irq(ts->client->irq);
 #else
@@ -3117,7 +3111,13 @@ static int32_t nvt_ts_suspend(struct device *dev)
 	buf[1] = 0x13;
 	CTP_I2C_WRITE(ts->client, I2C_FW_Address, buf, 2);
 
-	enable_irq_wake(ts->client->irq);
+	if (!ts->irq_wake_enabled) {
+			ret = enable_irq_wake(ts->client->irq);
+			if (!ret)
+				ts->irq_wake_enabled = true;
+			else
+				NVT_ERR("enable_irq_wake failed: %d\n", ret);
+		}
 
 	NVT_LOG("Enabled touch wakeup gesture\n");
 
