@@ -68,3 +68,11 @@ Reference: https://github.com/umrsrn1318/akedore-neo (Linux 5.4.302 for berylliu
 3. Audit FTS and NVT probe, I2C identity, IRQ, reset GPIO, regulators, firmware update result, input registration and suspend/resume/DT2W paths separately. Do not enable both controllers against one panel without confirming the board's actual touchscreen node.
 4. Run controlled stutter and component checks only after the kernel reaches Android: CPUFreq/WALT, KGSL/devfreq, memory pressure/ZRAM, I/O latency, thermal throttling, camera, USB/MTP and charging.
 5. No feature is marked fixed until it passes a device test.
+
+
+### Touchscreen source-level audit (not a device test)
+
+- Defconfig has both `CONFIG_TOUCHSCREEN_NT36XXX_MI845=y` and `CONFIG_TOUCHSCREEN_FTS_MI=y`; NVT ESD protection is disabled. Both I2C child nodes are declared on `qupv3_se14_i2c` and share reset GPIO 32 / interrupt GPIO 31. Akedore's matching beryllium DTS has the same two nodes, so this alone is not evidence that both controllers can operate simultaneously on one physical panel. Actual controller identity must be read from the device.
+- NVT driver hardcodes `WAKEUP_GESTURE=1`. Its suspend path calls `enable_irq_wake(ts->client->irq)` unconditionally, while the current NVT source contains no matching `disable_irq_wake()` call in its resume path. It also sends the gesture-mode command regardless of the current `gesture_enabled` flag. This is a concrete source-level wake-state imbalance to fix in a separate, isolated touchscreen change after the display candidate build; it is not yet runtime-confirmed.
+- FTS gesture support has explicit suspend/resume handling. Its PM callbacks conditionally pair `enable_irq_wake()` and `disable_irq_wake()` based on `lpwg_mode`. However, this does not establish that the installed panel is FTS or that the firmware/IRQ path works on the user's device.
+- No touch, DT2W, wake-from-suspend, or panel-controller test has been performed on hardware.
