@@ -110,8 +110,6 @@ jobs:
           grep -qx 'CONFIG_KSU=y' out/.config
           grep -qx 'CONFIG_KSU_MANUAL_HOOK=y' out/.config
           ! grep -q '^CONFIG_KSU_TRACEPOINT_HOOK=y' out/.config
-          test -d out/drivers/kernelsu
-          grep -q 'kernelsu' out/build.log || true
           grep -qx 'CONFIG_TOUCHSCREEN_NT36XXX_MI845=y' out/.config
           grep -qx 'CONFIG_TOUCHSCREEN_FTS_MI=y' out/.config
           grep -q 'compatible = "novatek,NVT-ts_mi845";' arch/arm64/boot/dts/xiaomi/beryllium/beryllium-p0.dtsi
@@ -126,6 +124,7 @@ jobs:
           grep -qx 'CONFIG_CLANG_VERSION=150007' out/.config
           grep -q '^CONFIG_CC_VERSION_TEXT="ZyC clang version 15\.0\.7' out/.config
           ./compile.sh --dirty
+          test -s out/drivers/kernelsu/kernelsu.o
 
       - name: Verify flashable ZIP
         run: |
