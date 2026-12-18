@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ============================================================================
-#  Hydra Kernel Build Script for Xiaomi Poco F1 (beryllium)
+#  SynThinkV1 Kernel Build Script for Xiaomi Poco F1 (beryllium)
 #  Kernel: Linux 5.4.302 (arm64 / SDM845)
 #  Toolchain: Neutron Clang
 #  Author: xMikkkaa
@@ -9,35 +9,35 @@
 set -euo pipefail
 
 KERNEL_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-SELF="${HYDRA_SELF:-$KERNEL_DIR/compile.sh}"
+SELF="${SYNTHINK_SELF:-$KERNEL_DIR/compile.sh}"
 
 # ---------------------------------------------------------------------------
 #  Configuration
 # ---------------------------------------------------------------------------
 ARCH="${ARCH:-arm64}"
 SUBARCH="${SUBARCH:-arm64}"
-DEFCONFIG="${HYDRA_DEFCONFIG:-vendor/hydra_defconfig}"
+DEFCONFIG="${SYNTHINK_DEFCONFIG:-${SYNTHINK_DEFCONFIG:-vendor/synthink_defconfig}}"
 KERNEL_IMAGE="Image.gz-dtb"
 OUT_DIR="$KERNEL_DIR/out"
 ZIP_DIR="$OUT_DIR/zip"
 ANYKERNEL_DIR="$KERNEL_DIR/tools/AnyKernel3"
 
-TOOLCHAIN="${HYDRA_TOOLCHAIN:-clang}"
-TOOLCHAINS_DIR="${TOOLCHAINS_DIR:-$HOME/xMik-Project/toolchains}"
-CLANG_DIR="${CLANG_DIR:-$TOOLCHAINS_DIR/neutron-clang}"
+TOOLCHAIN="${SYNTHINK_TOOLCHAIN:-clang}"
+TOOLCHAINS_DIR="${TOOLCHAINS_DIR:-$HOME/toolchains}"
+CLANG_DIR="${CLANG_DIR:-$TOOLCHAINS_DIR/zyc-clang-15.0.7}"
 TC_DIR="${TC_DIR:-$TOOLCHAINS_DIR/arm-gnu-toolchain-14.2.rel1-x86_64-aarch64-none-linux-gnu}"
 TC32_DIR="${TC32_DIR:-$TOOLCHAINS_DIR/arm-gnu-toolchain-14.2.rel1-x86_64-arm-none-linux-gnueabihf}"
 
 JOBS="${JOBS:-$(nproc --all)}"
 
 # Kernel name (edit to bump the version; localversion uses this name only)
-KERNEL_NAME="Hydra-Kernel"
-NAME_SUFFIX="${HYDRA_NAME_SUFFIX:-}"
+KERNEL_NAME="SynThinkV1"
+NAME_SUFFIX="${SYNTHINK_NAME_SUFFIX:-}"
 
 # Variant state.
-OC_VAL="${HYDRA_OC_VAL:-805}"
-VARIANT="${HYDRA_VARIANT:-se}"   # se | nse | dynamic
-DISABLE_AUDIO="${HYDRA_DISABLE_AUDIO:-false}"
+OC_VAL="${SYNTHINK_OC_VAL:-805}"
+VARIANT="${SYNTHINK_VARIANT:-se}"   # se | nse | dynamic
+DISABLE_AUDIO="${SYNTHINK_DISABLE_AUDIO:-false}"
 SKIP_CLEAN=false
 RUN_RELEASE=false
 
@@ -418,7 +418,7 @@ run_release_builds() {
 # ---------------------------------------------------------------------------
 show_help() {
     cat <<EOF
-Hydra-Kernel-5.4 build script
+SynThinkV1 Linux 5.4 build script
 
 Usage: ./compile.sh [options]
 
@@ -435,11 +435,11 @@ Actions:
   --help        Show this help
 
 Kernel naming (edit KERNEL_NAME in this script to bump the version):
-  default       Hydra-Kernel-OC805
-  --nse         Hydra-Kernel-NSE-OC805
-  --dynamic     Hydra-Kernel-Dynamic-OC805
+  default       SynThinkV1-OC805
+  --nse         SynThinkV1-NSE-OC805
+  --dynamic     SynThinkV1-Dynamic-OC805
   --no-audio    Hydra-Kernel-Disable-Audio-OC805 (manual only, not in --release)
-  localversion  uses the base name only, e.g. 5.4.302-Hydra-Kernel
+  localversion  uses the base name only, e.g. 5.4.302-SynThinkV1
 
 Variants:
   --805 | --820 | --835 | --844   GPU OC target (default 805)
