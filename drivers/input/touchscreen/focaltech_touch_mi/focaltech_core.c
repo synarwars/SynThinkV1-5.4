@@ -2251,11 +2251,9 @@ err_irq_req:
 		gpio_free(pdata->irq_gpio);
 err_gpio_config:
 #if FTS_POWER_SOURCE_CUST_EN
-	/*
-	 * Do not switch shared GPIO31/32 into the FTS release state on a
-	 * failed probe: another controller (for example NVT) may own them.
-	 * Device-managed pinctrl resources are released with this failed probe.
-	 */
+#if FTS_PINCTRL_EN
+	fts_pinctrl_select_release(ts_data);
+#endif
 	fts_power_source_ctrl(ts_data, DISABLE);
 err_power_ctrl:
 	fts_power_source_release(ts_data);

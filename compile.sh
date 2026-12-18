@@ -24,6 +24,7 @@ ZIP_DIR="$OUT_DIR/zip"
 ANYKERNEL_DIR="$KERNEL_DIR/tools/AnyKernel3"
 
 TOOLCHAIN="${SYNTHINK_TOOLCHAIN:-clang}"
+TOUCH_VARIANT="${SYNTHINK_TOUCH_VARIANT:-nvt}" # nvt | fts
 TOOLCHAINS_DIR="${TOOLCHAINS_DIR:-$HOME/toolchains}"
 CLANG_DIR="${CLANG_DIR:-$TOOLCHAINS_DIR/zyc-clang-15.0.7}"
 TC_DIR="${TC_DIR:-$TOOLCHAINS_DIR/arm-gnu-toolchain-14.2.rel1-x86_64-aarch64-none-linux-gnu}"
@@ -46,11 +47,13 @@ RUN_RELEASE=false
 GPU_DTS="arch/arm64/boot/dts/qcom/sdm845-v2.dtsi"
 GPU_CLK="drivers/clk/qcom/gpucc-sdm845.c"
 FSTAB_DTS="arch/arm64/boot/dts/xiaomi/common/xiaomi_common.dtsi"
+TOUCH_DTS="arch/arm64/boot/dts/xiaomi/beryllium/beryllium-p0.dtsi"
 AUDIO_CONF="techpack/audio/config/sdm845auto.conf"
 AUDIO_AUTOCONF="techpack/audio/config/sdm845autoconf.h"
 
 PATCHED_GPU=false
 PATCHED_FSTAB=false
+PATCHED_TOUCH=false
 PATCHED_AUDIO=false
 
 # ---------------------------------------------------------------------------
@@ -109,6 +112,11 @@ compute_kernel_name() {
     # KERNEL_NAME keeps the base name for LOCALVERSION; the variant tag is
     # appended only for the zip name.
     BASE_KERNEL_NAME="${KERNEL_NAME}"
+    case "$TOUCH_VARIANT" in
+        nvt) KERNEL_NAME="${KERNEL_NAME}-NVT" ;;
+        fts) KERNEL_NAME="${KERNEL_NAME}-FTS" ;;
+        *) log_error "Unknown touchscreen variant: $TOUCH_VARIANT"; exit 1 ;;
+    esac
 
     if [[ "$VARIANT" == "nse" && "$DISABLE_AUDIO" == "true" ]]; then
         KERNEL_NAME="${KERNEL_NAME}-NSE-Disable-Audio-OC${OC_VAL}"
@@ -170,7 +178,7 @@ setup_make_args() {
 #  Safety: build-time source paths
 # ---------------------------------------------------------------------------
 target_paths() {
-    printf '%s\n' "$GPU_DTS" "$GPU_CLK" "$FSTAB_DTS"
+    printf '%s\n' "$GPU_DTS" "$GPU_CLK" "$FSTAB_DTS" "$TOUCH_DTS"
     if [[ "$DISABLE_AUDIO" == "true" ]]; then
         printf '%s\n' "$AUDIO_CONF" "$AUDIO_AUTOCONF"
     fi
@@ -218,6 +226,66 @@ apply_fstab_variant() {
     git -C "$KERNEL_DIR" apply --check "$patch"
     git -C "$KERNEL_DIR" apply "$patch"
     PATCHED_FSTAB=true
+}
+
+apply_touch_variant() {
+    local file="$KERNEL_DIR/$TOUCH_DTS"
+    log_step "Selecting touchscreen profile: $TOUCH_VARIANT"
+
+    python3 - "$file" "$TOUCH_VARIANT" <<'PY'
+from pathlib import Path
+import sys
+
+path = Path(sys.argv[1])
+variant = sys.argv[2]
+text = path.read_text()
+
+def set_node_status(source, node, status):
+    marker = "\t" + node + " {"
+    start = source.find(marker)
+    if start < 0:
+        raise SystemExit("missing touchscreen node: " + node)
+    brace = source.find("{", start)
+    depth = 0
+    end = -1
+    for pos in range(brace, len(source)):
+        if source[pos] == "{":
+            depth += 1
+        elif source[pos] == "}":
+            depth -= 1
+            if depth == 0:
+                end = pos + 1
+                break
+    if end < 0:
+        raise SystemExit("unclosed touchscreen node: " + node)
+    block = source[start:end]
+    old = '\n\t\tstatus = "ok";'
+    if block.count(old) != 1:
+        raise SystemExit("unexpected status property count in " + node)
+    block = block.replace(old, '\n\t\tstatus = "' + status + '";', 1)
+    return source[:start] + block + source[end:]
+
+if variant == "nvt":
+    text = set_node_status(text, "focaltech@38", "disabled")
+    text = set_node_status(text, "novatek@62", "ok")
+elif variant == "fts":
+    text = set_node_status(text, "novatek@62", "disabled")
+    text = set_node_status(text, "focaltech@38", "ok")
+else:
+    raise SystemExit("unsupported touchscreen variant: " + variant)
+
+path.write_text(text)
+PY
+    PATCHED_TOUCH=true
+
+    if [[ "$TOUCH_VARIANT" == "nvt" ]]; then
+        grep -A3 'novatek@62 {' "$file" | grep -q 'status = "ok";'
+        grep -A3 'focaltech@38 {' "$file" | grep -q 'status = "disabled";'
+    else
+        grep -A3 'novatek@62 {' "$file" | grep -q 'status = "disabled";'
+        grep -A3 'focaltech@38 {' "$file" | grep -q 'status = "ok";'
+    fi
+    log_success "Only $TOUCH_VARIANT touchscreen node is enabled"
 }
 
 disable_audio_configs() {
@@ -270,6 +338,7 @@ restore_source() {
     local -a paths=()
     $PATCHED_GPU   && paths+=("$GPU_DTS" "$GPU_CLK")
     $PATCHED_FSTAB && paths+=("$FSTAB_DTS")
+    $PATCHED_TOUCH && paths+=("$TOUCH_DTS")
     $PATCHED_AUDIO && paths+=("$AUDIO_CONF" "$AUDIO_AUTOCONF")
 
     if (( ${#paths[@]} )); then
@@ -279,13 +348,14 @@ restore_source() {
 
     PATCHED_GPU=false
     PATCHED_FSTAB=false
+    PATCHED_TOUCH=false
     PATCHED_AUDIO=false
 }
 
 restore_all() {
     log_step "Restoring known build-time source files"
     git -C "$KERNEL_DIR" checkout -- \
-        "$GPU_DTS" "$GPU_CLK" "$FSTAB_DTS" "$AUDIO_CONF" "$AUDIO_AUTOCONF" 2>/dev/null || true
+        "$GPU_DTS" "$GPU_CLK" "$FSTAB_DTS" "$TOUCH_DTS" "$AUDIO_CONF" "$AUDIO_AUTOCONF" 2>/dev/null || true
     rm -f "${AUDIO_CONF}.bak" "${AUDIO_AUTOCONF}.bak"
     log_success "Build-time source files restored"
 }
@@ -352,6 +422,8 @@ package_zip() {
     rm -rf "$stage/.git" "$stage/.idea" "$stage/.github"
     # Never ship AnyKernel3 upstream placeholder targets (e.g. maguro).
     cp "$KERNEL_DIR/packaging/beryllium-anykernel.sh" "$stage/anykernel.sh"
+    sed -i "s/^kernel.string=.*/kernel.string=SynThinkV1-${TOUCH_VARIANT^^} by @synarwars/" "$stage/anykernel.sh"
+    sed -i "s/Installing SynThinkV1 for POCO F1/Installing SynThinkV1-${TOUCH_VARIANT^^} for POCO F1/" "$stage/anykernel.sh"
 
     cp "$image" "$stage/${KERNEL_IMAGE}"
     printf '%s\n' "$KERNEL_NAME" > "$stage/kernel_name"
@@ -432,6 +504,8 @@ Usage: ./compile.sh [options]
 Actions:
   (no action)   Clean (unless --dirty), defconfig, build, and zip one variant
   --dirty       Skip the automatic clean for a default build
+  --touch-nvt   Build the NVT-only touchscreen package
+  --touch-fts   Build the FTS-only touchscreen package
   --clean       Remove out/ and exit
   --defconfig   Generate vendor/synthink_defconfig only
   --build       Build Image.gz-dtb only
@@ -442,7 +516,7 @@ Actions:
   --help        Show this help
 
 Kernel naming (edit KERNEL_NAME in this script to bump the version):
-  default       SynThinkV1-OC805
+  default       SynThinkV1-NVT-OC805 (use --touch-fts for FTS)
   --nse         SynThinkV1-NSE-OC805
   --dynamic     SynThinkV1-Dynamic-OC805
   --no-audio    SynThinkV1-Disable-Audio-OC805 (manual only, not in --release)
@@ -475,6 +549,8 @@ while (( $# )); do
         --nse)      VARIANT="nse" ;;
         --dynamic)  VARIANT="dynamic" ;;
         --no-audio) DISABLE_AUDIO="true" ;;
+        --touch-nvt) TOUCH_VARIANT="nvt" ;;
+        --touch-fts) TOUCH_VARIANT="fts" ;;
         --dirty)    SKIP_CLEAN=true ;;
         --clean)    ACTION_LIST+=(clean); EXPLICIT_ACTIONS+=(clean) ;;
         --defconfig) ACTION_LIST+=(defconfig); EXPLICIT_ACTIONS+=(defconfig) ;;
@@ -536,10 +612,11 @@ done
 if $NEED_PATCH; then
     preflight_check
     ensure_targets_clean
+    trap 'restore_source' EXIT
     apply_gpu_oc
     apply_fstab_variant
+    apply_touch_variant
     disable_audio_configs
-    trap 'restore_source' EXIT
 fi
 
 for action in "${ACTION_LIST[@]}"; do

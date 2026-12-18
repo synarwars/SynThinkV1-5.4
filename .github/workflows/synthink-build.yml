@@ -124,33 +124,36 @@ jobs:
           grep -q 'compatible = "novatek,NVT-ts_mi845";' arch/arm64/boot/dts/xiaomi/beryllium/beryllium-p0.dtsi
           grep -q 'compatible = "focaltech,focal";' arch/arm64/boot/dts/xiaomi/beryllium/beryllium-p0.dtsi
           grep -q 'pinctrl-names = "pmx_ts_active", "pmx_ts_suspend", "pmx_ts_release";' arch/arm64/boot/dts/xiaomi/beryllium/beryllium-p0.dtsi
-          grep -q 'pinctrl-2 = <&ts_release>;' arch/arm64/boot/dts/xiaomi/beryllium/beryllium-p0.dtsi
-          grep -q 'ts_release: ts_release' arch/arm64/boot/dts/xiaomi/beryllium/beryllium-p0-pinctrl.dtsi
-          grep -q 'Do not switch shared GPIO31/32' drivers/input/touchscreen/focaltech_touch_mi/focaltech_core.c
-          NVT_NODE_LINE=$(grep -n 'novatek@62' arch/arm64/boot/dts/xiaomi/beryllium/beryllium-p0.dtsi | cut -d: -f1)
-          FTS_NODE_LINE=$(grep -n 'focaltech@38' arch/arm64/boot/dts/xiaomi/beryllium/beryllium-p0.dtsi | cut -d: -f1)
-          test "$NVT_NODE_LINE" -lt "$FTS_NODE_LINE"
+          grep -q 'pinctrl-2 = <&beryllium_ts_release>;' arch/arm64/boot/dts/xiaomi/beryllium/beryllium-p0.dtsi
+          grep -q 'beryllium_ts_release: beryllium_ts_release' arch/arm64/boot/dts/xiaomi/beryllium/beryllium-p0-pinctrl.dtsi
+          grep -q -- '--touch-nvt' compile.sh
+          grep -q -- '--touch-fts' compile.sh
           grep -qx 'CONFIG_LTO_NONE=y' out/.config
           ! grep -q '^CONFIG_LTO=y' out/.config
           ! grep -q '^CONFIG_LTO_CLANG=y' out/.config
           ! grep -q '^CONFIG_THINLTO=y' out/.config
           grep -qx 'CONFIG_CLANG_VERSION=150007' out/.config
           grep -q '^CONFIG_CC_VERSION_TEXT="ZyC clang version 15\.0\.7' out/.config
-          ./compile.sh --dirty
+          ./compile.sh --touch-nvt --dirty
+          cp out/build.log out/build-nvt.log
+          ./compile.sh --touch-fts --dirty
+          cp out/build.log out/build-fts.log
           test -s out/drivers/kernelsu/built-in.a
           grep -q -- '-- BakaSU version name:' out/build.log
 
       - name: Verify flashable ZIP
         run: |
           set -e
-          ZIP_FILE="$(find out/zip -maxdepth 1 -type f -name 'SynThinkV1*.zip' -print -quit)"
-          test -n "$ZIP_FILE"
-          unzip -t "$ZIP_FILE"
-          unzip -p "$ZIP_FILE" anykernel.sh | grep -qx "device.name1=beryllium"
-          unzip -p "$ZIP_FILE" anykernel.sh | grep -qx "BLOCK=/dev/block/bootdevice/by-name/boot;"
-          unzip -p "$ZIP_FILE" anykernel.sh | grep -qx "IS_SLOT_DEVICE=0;"
-          sha256sum "$ZIP_FILE" | tee out/zip/SHA256SUMS.txt
-          echo "FLASHABLE_ZIP=$ZIP_FILE" >> "$GITHUB_ENV"
+          for TOUCH in NVT FTS; do
+            ZIP_FILE="out/zip/SynThinkV1-${TOUCH}-OC805.zip"
+            test -s "$ZIP_FILE"
+            unzip -t "$ZIP_FILE"
+            unzip -p "$ZIP_FILE" anykernel.sh | grep -qx "kernel.string=SynThinkV1-${TOUCH} by @synarwars"
+            unzip -p "$ZIP_FILE" anykernel.sh | grep -qx "device.name1=beryllium"
+            unzip -p "$ZIP_FILE" anykernel.sh | grep -qx "BLOCK=/dev/block/bootdevice/by-name/boot;"
+            unzip -p "$ZIP_FILE" anykernel.sh | grep -qx "IS_SLOT_DEVICE=0;"
+          done
+          sha256sum out/zip/SynThinkV1-{NVT,FTS}-OC805.zip | tee out/zip/SHA256SUMS.txt
 
       - name: Upload recovery ZIP and build logs
         if: always()
@@ -161,6 +164,8 @@ jobs:
             out/zip/*.zip
             out/zip/SHA256SUMS.txt
             out/build.log
+            out/build-nvt.log
+            out/build-fts.log
             out/warning.log
           if-no-files-found: warn
           retention-days: 14

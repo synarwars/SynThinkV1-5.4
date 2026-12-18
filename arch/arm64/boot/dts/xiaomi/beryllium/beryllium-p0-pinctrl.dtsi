@@ -122,7 +122,7 @@
 			};
 		};
 
-		ts_release: ts_release {
+		beryllium_ts_release: beryllium_ts_release {
 			mux {
 				pins = "gpio31", "gpio32";
 				function = "gpio";
