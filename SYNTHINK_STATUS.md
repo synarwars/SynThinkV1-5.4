@@ -41,3 +41,30 @@ Baseline: `6730a4b90cacd2f48ca1a10ec56b0d754b4f6404` (known-booting POCO F1 base
 2. Collect targeted `dmesg`/logcat evidence for FTS/NVT, DT2W, stutter, thermal, GPU, camera, USB and charging issues; make narrowly scoped fixes against the matching hardware sources.
 3. Build and inspect additional variants only after the default package is device-tested.
 4. Mark any hardware feature fixed only after an actual device test.
+
+
+## Regression report and display reference update — 2026-12-18
+
+### Device report
+- Device owner reports the OC805 recovery package reaches the POCO logo and then the display becomes black.
+- Therefore the previous CI success is only a successful compile/package result; it is NOT a successful device boot. The earlier package must be treated as a failed device candidate, not a release.
+- Touch/DT2W (NVT and FTS), stuttering and component-level runtime checks remain unverified.
+
+### Akedore-NEO comparison
+Reference: https://github.com/umrsrn1318/akedore-neo (Linux 5.4.302 for beryllium).
+- The beryllium panel definition files for Tianma NT36672A and EBBG FT8719 are byte-identical between the two trees.
+- The beryllium pinctrl file is also byte-identical.
+- The shared Xiaomi display overlay differed: SynThink declared only DSI mux byte/pixel clocks, while Akedore declares the two mux clocks PLUS `BYTECLK_SRC_0_CLK` and `PCLK_SRC_0_CLK`, with `src_byte_clk0` and `src_pixel_clk0` names. The Qualcomm SDM845 display base DTSI already declares these four clock resources.
+- Applied the narrowly scoped Akedore-equivalent four-clock DSI overlay to `arch/arm64/boot/dts/xiaomi/common/xiaomi-common-sde-display.dtsi` in commit `64e970dc12eb32496a592f450d5a88b8e940eef2`. This is a plausible display-init correction, not yet proven to fix the black screen.
+- Akedore also contains broader DSI panel-driver changes and a different panel/PM lifecycle implementation. Those changes were NOT wholesale-copied because they touch display power, reset, suspend/resume and panel state; they require dependency/config review before porting.
+- Akedore's beryllium board DTS has other differences (charger limits, charger QC2 table typo correction, TI YCRC setting, thermal-policy additions). They are not being mixed into the display recovery patch.
+
+### CI trigger update
+- Added Xiaomi/QCOM DTS, techpack display and NVT touchscreen paths to the workflow trigger in commit `0ef7c6ca6f64b3fd6d02133e4bff2c31a25d02aa`, so future display/touch source changes actually launch a build.
+
+### Remaining device validation
+1. Wait for CI to compile and package the four-clock display candidate; inspect its artifact before installation.
+2. Test only with a recoverable boot backup and exact beryllium device. If it still goes black, collect early boot logs (pstore/ramoops, last_kmsg if present) and identify the panel/controller variant before further DSI changes.
+3. Audit FTS and NVT probe, I2C identity, IRQ, reset GPIO, regulators, firmware update result, input registration and suspend/resume/DT2W paths separately. Do not enable both controllers against one panel without confirming the board's actual touchscreen node.
+4. Run controlled stutter and component checks only after the kernel reaches Android: CPUFreq/WALT, KGSL/devfreq, memory pressure/ZRAM, I/O latency, thermal throttling, camera, USB/MTP and charging.
+5. No feature is marked fixed until it passes a device test.
