@@ -159,6 +159,8 @@ struct trusted_touch_vm_info {
 };
 #endif
 
+struct regulator;
+
 struct nvt_ts_data {
 	struct i2c_client *client;
 	struct input_dev *input_dev;
