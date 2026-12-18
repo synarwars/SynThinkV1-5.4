@@ -84,7 +84,7 @@ jobs:
           grep -qx 'CONFIG_LTO_CLANG=y' out/.config
           grep -qx 'CONFIG_THINLTO=y' out/.config
           grep -qx 'CONFIG_CLANG_VERSION=150007' out/.config
-          grep -q '^CONFIG_CC_VERSION_TEXT="ZyC clang version 15\\.0\\.7' out/.config
+          grep -q '^CONFIG_CC_VERSION_TEXT="ZyC clang version 15\.0\.7' out/.config
           ./compile.sh --dirty
 
       - name: Verify flashable ZIP
