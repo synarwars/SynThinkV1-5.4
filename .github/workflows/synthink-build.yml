@@ -100,10 +100,10 @@ jobs:
           grep -qx 'CONFIG_TOUCHSCREEN_FTS_MI=y' out/.config
           grep -q 'compatible = "novatek,NVT-ts_mi845";' arch/arm64/boot/dts/xiaomi/beryllium/beryllium-p0.dtsi
           grep -q 'compatible = "focaltech,focal";' arch/arm64/boot/dts/xiaomi/beryllium/beryllium-p0.dtsi
-          grep -E '^CONFIG_LTO(=|_)' out/.config
-          grep -qx 'CONFIG_LTO=y' out/.config
-          grep -qx 'CONFIG_LTO_CLANG=y' out/.config
-          grep -qx 'CONFIG_THINLTO=y' out/.config
+          grep -qx 'CONFIG_LTO_NONE=y' out/.config
+          ! grep -q '^CONFIG_LTO=y' out/.config
+          ! grep -q '^CONFIG_LTO_CLANG=y' out/.config
+          ! grep -q '^CONFIG_THINLTO=y' out/.config
           grep -qx 'CONFIG_CLANG_VERSION=150007' out/.config
           grep -q '^CONFIG_CC_VERSION_TEXT="ZyC clang version 15\.0\.7' out/.config
           ./compile.sh --dirty
