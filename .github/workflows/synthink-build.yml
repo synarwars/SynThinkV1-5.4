@@ -110,6 +110,9 @@ jobs:
           grep -qx 'CONFIG_KSU=y' out/.config
           grep -qx 'CONFIG_KSU_MANUAL_HOOK=y' out/.config
           ! grep -q '^CONFIG_KSU_TRACEPOINT_HOOK=y' out/.config
+          grep -qx 'CONFIG_KSU_MANUAL_HOOK_AUTO_SETUID_HOOK=y' out/.config
+          grep -qx 'CONFIG_KSU_MANUAL_HOOK_AUTO_INITRC_HOOK=y' out/.config
+          grep -qx 'CONFIG_KSU_MANUAL_HOOK_AUTO_INPUT_HOOK=y' out/.config
           grep -qx 'CONFIG_TOUCHSCREEN_NT36XXX_MI845=y' out/.config
           grep -qx 'CONFIG_TOUCHSCREEN_FTS_MI=y' out/.config
           grep -q 'compatible = "novatek,NVT-ts_mi845";' arch/arm64/boot/dts/xiaomi/beryllium/beryllium-p0.dtsi
