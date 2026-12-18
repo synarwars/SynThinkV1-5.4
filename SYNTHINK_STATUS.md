@@ -17,17 +17,17 @@ Baseline: `6730a4b90cacd2f48ca1a10ec56b0d754b4f6404` (known booting baseline rep
 
 ## Not yet verified
 
-- GitHub Actions build has not yet been observed to complete successfully.
+- Latest GitHub Actions run `50239175249` reached kernel compilation but failed because two required FocalTech firmware include files are absent from the tracked source tree: `drivers/input/touchscreen/focaltech_touch_mi/include/firmware/fw_ft8719_e10.i` and `fw_ft3518_e5.i`. The driver references both from `focaltech_config.h`; do not fabricate firmware contents or flash a build that omits the panel firmware.
 - Kernel image has not yet been validated against the POCO F1 boot chain after these changes.
 - Recovery ZIP has not yet been installed or boot-tested on-device.
 - The kernel's in-tree `lib/lz4` implementation has NOT been replaced. The workflow upgrades the host LZ4 utility to 1.11.1; replacing in-kernel LZ4 requires API/config compatibility checks and a successful build.
-- NVT/FTS runtime faults and DT2W still need device logs and panel-specific validation. Both touchscreen drivers are already selected by the beryllium config; this alone does not prove their IRQ, reset, regulator, firmware, or suspend/resume wiring is correct.
+- Fixed two null-pointer guard conditions in `focaltech_flash.c` (`&&` to `||`) so missing upgrade state is rejected before dereferencing it. This is source-level only and has not yet been compile-verified. NVT/FTS runtime faults and DT2W still need device logs and panel-specific validation. Both touchscreen drivers are already selected by the beryllium config; this alone does not prove their IRQ, reset, regulator, firmware, or suspend/resume wiring is correct.
 - Severe stuttering still needs runtime evidence (CPUFreq/schedutil, KGSL/devfreq, memory reclaim/zram, I/O and thermal throttling). No blind frequency or voltage changes have been applied.
 - Camera, USB/charging and transfer paths have not yet been hardware-tested after this branch of changes.
 
 ## Next verification sequence
 
-1. Wait for the Actions run to finish; fix compile errors before packaging is called successful.
+1. Restore the exact matching FocalTech firmware source blobs from a trusted device/vendor source (or safely convert the driver to request_firmware with matching firmware files); then rerun the build. Do not synthesize firmware.
 2. Inspect ZIP contents and installer device assertions before any flash.
 3. Preserve the known-booting baseline and test only on the POCO F1 (beryllium), with a recovery backup available.
 4. Capture `dmesg`/logcat around touchscreen probe, IRQ, suspend/resume and performance stalls to make targeted fixes.
