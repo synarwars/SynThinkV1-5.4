@@ -383,11 +383,20 @@ static int fts_power_source_init(struct fts_ts_data *data)
 		}
 	}
 
-	data->avdd = regulator_get(&data->client->dev, "avdd");
+	/*
+	 * Beryllium routes the FTS analog rails through LAB/IBB.  Older
+	 * board descriptions do not provide a separate "avdd" supply.
+	 * Treat that rail as optional, but keep deferring on real errors.
+	 */
+	data->avdd = regulator_get_optional(&data->client->dev, "avdd");
 	if (IS_ERR(data->avdd)) {
 		ret = PTR_ERR(data->avdd);
-		FTS_ERROR("get vddio regulator failed,ret=%d", ret);
-		return ret;
+		if (ret == -ENODEV) {
+			data->avdd = NULL;
+		} else {
+			FTS_ERROR("get avdd regulator failed,ret=%d", ret);
+			goto err_set_vtg_vdd;
+		}
 	}
 
 	data->vsp = regulator_get(&data->client->dev, "lab");
@@ -423,6 +432,9 @@ static int fts_power_source_release(struct fts_ts_data *data)
 		regulator_set_voltage(data->vddio, 0, FTS_I2C_VTG_MAX_UV);
 	regulator_put(data->vddio);
 
+	if (data->avdd)
+		regulator_put(data->avdd);
+
 	regulator_put(data->vsp);
 
 	regulator_put(data->vsn);
@@ -437,9 +449,10 @@ static int fts_power_source_ctrl(struct fts_ts_data *data, int enable)
 	FTS_FUNC_ENTER();
 	if (enable) {
 		if (data->power_disabled) {
-			ret = regulator_enable(data->avdd);
-			if (ret) {
-				FTS_ERROR("enable avdd regulator failed,ret=%d", ret);
+			if (data->avdd) {
+				ret = regulator_enable(data->avdd);
+				if (ret)
+					FTS_ERROR("enable avdd regulator failed,ret=%d", ret);
 			}
 			ret = regulator_enable(data->vddio);
 			if (ret) {
@@ -459,9 +472,10 @@ static int fts_power_source_ctrl(struct fts_ts_data *data, int enable)
 		}
 	} else {
 		if (!data->power_disabled) {
-			ret = regulator_disable(data->avdd);
-			if (ret) {
-				FTS_ERROR("disable avdd regulator failed,ret=%d", ret);
+			if (data->avdd) {
+				ret = regulator_disable(data->avdd);
+				if (ret)
+					FTS_ERROR("disable avdd regulator failed,ret=%d", ret);
 			}
 			ret = regulator_disable(data->vddio);
 			if (ret) {
