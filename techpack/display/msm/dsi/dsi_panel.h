@@ -242,6 +242,10 @@ struct dsi_panel {
 	bool ulps_suspend_enabled;
 	bool allow_phy_power_off;
 	bool reset_gpio_always_on;
+#ifdef CONFIG_MACH_XIAOMI_SDM845
+	/* Keep the Beryllium TDDI panel powered while touch DT2W is armed. */
+	bool tddi_doubleclick_flag;
+#endif
 	atomic_t esd_recovery_pending;
 
 	bool is_twm_en;
