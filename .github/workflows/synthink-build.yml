@@ -21,6 +21,7 @@ on:
       - 'fs/stat.c'
       - 'kernel/reboot.c'
       - 'drivers/Makefile'
+      - 'drivers/gpu/**'
       - 'drivers/Kconfig'
       - '.github/workflows/synthink-build.yml'
   pull_request:
