@@ -202,3 +202,24 @@ Reference: https://github.com/umrsrn1318/akedore-neo (Linux 5.4.302 for berylliu
 - Severe stuttering remains present.
 - These symptoms are not marked fixed by the NVT IRQ-wake source correction. The next change must be driven by runtime evidence identifying the active panel/controller and the failing display/touch probe path. Do not enable both touch controllers to contend for the same reset/IRQ GPIOs as a substitute for controller detection.
 - Bootanimation is Android userspace behavior; the kernel package alone cannot restore a missing `bootanimation.zip` or repair a bootanimation service. The persistent black display still requires early DSI/SDE/panel/backlight logs to determine whether the kernel display path is failing.
+
+
+## Root reactivation — BakaSU non-GKI integration — 2026-12-18
+
+### Root audit result
+- Device report: Android 13, Linux 5.4.302-SynThinkV1 on POCO F1; Termux UID is 10197 in the untrusted-app SELinux domain.
+- `command -v su` resolves only to Termux's own `/data/data/com.termux/files/usr/bin/su`; system and debug-ramdisk `su` paths are absent.
+- `su -c id` reports `No su program found on this device`. No KernelSU/BakaSU/SukiSU/Magisk/APatch/SuperSU manager package was detected.
+- The previous defconfig's `CONFIG_KSU=y` was not sufficient evidence of root: no BakaSU kernel source was linked into `drivers/`, and the selected tracepoint hook is unsupported on this 5.4 non-GKI kernel.
+
+### Source changes committed
+- Pinned BakaSU kernel source to commit `8b98ae9133db451b18069e162fd888742f7d2dd3`; CI now runs the upstream `kernel/setup.sh` at that exact commit and verifies the `drivers/kernelsu` link plus Kconfig/Makefile registration.
+- Switched the defconfig to `CONFIG_KSU_MANUAL_HOOK=y`; disabled the GKI2-only tracepoint hook and left SUSFS disabled because its non-GKI kernel-side backport is a separate integration.
+- Added the documented BakaSU manual syscall hooks to `fs/stat.c`, `fs/exec.c`, `fs/open.c`, and `kernel/reboot.c`. The Kconfig-default automatic setuid, init-rc and input hooks are asserted by CI.
+- CI now asserts the BakaSU config and the compiled `out/drivers/kernelsu/kernelsu.o` object. A passing kernel build is required before this can be called integrated.
+
+### Acceptance gate — still pending
+- Source integration is committed; no new CI result has yet been observed for these commits.
+- No root activation is claimed until the BakaSU object compiles, the resulting beryllium ZIP is validated and flashed, a BakaSU-compatible manager is installed, and on-device `su -c id` returns UID 0.
+- The supplied `Manager-debug.zip` is a manager artifact, not a flashable kernel/root package; it cannot provide kernel-side root by itself.
+- BakaSU's official guide specifies manual hooks for older non-GKI kernels and reserves tracepoint hooks for GKI 2.0 / kernel 5.10+; SUSFS is not being enabled in this 5.4 integration.
