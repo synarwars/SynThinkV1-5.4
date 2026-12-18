@@ -100,6 +100,9 @@ jobs:
           grep -qx 'CONFIG_TOUCHSCREEN_FTS_MI=y' out/.config
           grep -q 'compatible = "novatek,NVT-ts_mi845";' arch/arm64/boot/dts/xiaomi/beryllium/beryllium-p0.dtsi
           grep -q 'compatible = "focaltech,focal";' arch/arm64/boot/dts/xiaomi/beryllium/beryllium-p0.dtsi
+          NVT_NODE_LINE=$(grep -n 'novatek@62' arch/arm64/boot/dts/xiaomi/beryllium/beryllium-p0.dtsi | cut -d: -f1)
+          FTS_NODE_LINE=$(grep -n 'focaltech@38' arch/arm64/boot/dts/xiaomi/beryllium/beryllium-p0.dtsi | cut -d: -f1)
+          test "$NVT_NODE_LINE" -lt "$FTS_NODE_LINE"
           grep -qx 'CONFIG_LTO_NONE=y' out/.config
           ! grep -q '^CONFIG_LTO=y' out/.config
           ! grep -q '^CONFIG_LTO_CLANG=y' out/.config
