@@ -175,3 +175,12 @@ Reference: https://github.com/umrsrn1318/akedore-neo (Linux 5.4.302 for berylliu
 - Verified against CI #17 job logs: `techpack/display/msm/dsi/dsi_display.o`, `dsi_panel.o`, SDE objects including `sde_kms.o`, and `techpack/display/msm/built-in.a` were compiled/archived.
 - No duplicate generic MSM DRM stack was enabled in the main `.config`; do not turn on `CONFIG_DRM_MSM` in the defconfig without checking the vendor techpack build interaction.
 - The display stack is present in the compiled candidate. Panel selection, early DSI clock/power sequence and visible first-frame behavior remain device-runtime questions.
+
+
+## NVT/FTS shared-GPIO arbitration hardening — 2026-12-18
+
+- Confirmed both active MI drivers request the same reset GPIO 32 and IRQ GPIO 31. The NVT MI845 node is now matched to its exact driver compatible and remains listed before the FTS node.
+- The NVT probe requests the shared GPIOs, checks the NVT chip ID, and releases the GPIOs on an ID mismatch. This allows the subsequent FTS probe to claim them on FTS hardware; on NVT hardware, the NVT probe retains them and prevents the nonmatching FTS driver from resetting the controller.
+- Found an FTS MI cleanup defect: the global `fts_data` pointer was assigned before hardware identification but was not cleared when probe failed or the device was removed. Added guarded pointer clearing at both cleanup sites to prevent a stale global pointer after the nonmatching FTS node fails to claim the shared GPIOs.
+- CI now asserts the NVT node appears before the FTS node, in addition to checking both driver symbols and exact OF compatible strings.
+- This is source-level probe arbitration and cleanup hardening. Actual controller selection, touch reports, firmware, IRQ and repeated suspend/resume still require device validation.
