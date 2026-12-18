@@ -33,9 +33,12 @@ jobs:
           mkdir -p "$RUNNER_TEMP/zyc-clang"
           curl -fL --retry 5             https://github.com/ZyCromerZ/Clang/releases/download/15.0.7-20260801-release/Clang-15.0.7-20260801.tar.gz             -o "$RUNNER_TEMP/zyc-clang.tar.gz"
           tar -xzf "$RUNNER_TEMP/zyc-clang.tar.gz" -C "$RUNNER_TEMP/zyc-clang"
-          CLANG_BIN="$(find "$RUNNER_TEMP/zyc-clang" -type f -path '*/bin/clang' -print -quit)"
+          CLANG_BIN="$(find "$RUNNER_TEMP/zyc-clang" -path '*/bin/clang' -print -quit)"
           test -n "$CLANG_BIN"
+          test -x "$CLANG_BIN"
           echo "CLANG_DIR=$(dirname "$(dirname "$CLANG_BIN")")" >> "$GITHUB_ENV"
+          echo "Resolved clang: $CLANG_BIN"
+          "$CLANG_BIN" --version
 
       - name: Build host LZ4 1.11.1
         run: |
