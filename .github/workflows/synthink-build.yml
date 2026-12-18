@@ -1,0 +1,87 @@
+name: SynThinkV1 beryllium build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'arch/arm64/configs/vendor/synthink_defconfig'
+      - 'compile.sh'
+      - 'gcompile.sh'
+      - '.github/workflows/synthink-build.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 360
+    steps:
+      - name: Checkout kernel source
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bc bison build-essential flex git libssl-dev libelf-dev             python3 python-is-python3 zip unzip cpio rsync dwarves device-tree-compiler             binutils-aarch64-linux-gnu binutils-arm-linux-gnueabi
+
+      - name: Install ZyC Clang 15.0.7
+        run: |
+          mkdir -p "$RUNNER_TEMP/zyc-clang"
+          curl -fL --retry 5             https://github.com/ZyCromerZ/Clang/releases/download/15.0.7-20260801-release/Clang-15.0.7-20260801.tar.gz             -o "$RUNNER_TEMP/zyc-clang.tar.gz"
+          tar -xzf "$RUNNER_TEMP/zyc-clang.tar.gz" -C "$RUNNER_TEMP/zyc-clang"
+          CLANG_BIN="$(find "$RUNNER_TEMP/zyc-clang" -type f -path '*/bin/clang' -print -quit)"
+          test -n "$CLANG_BIN"
+          echo "CLANG_DIR=$(dirname "$(dirname "$CLANG_BIN")")" >> "$GITHUB_ENV"
+
+      - name: Build host LZ4 1.11.1
+        run: |
+          curl -fL --retry 5 https://github.com/lz4/lz4/archive/refs/tags/v1.11.1.tar.gz -o "$RUNNER_TEMP/lz4.tar.gz"
+          mkdir -p "$RUNNER_TEMP/lz4-src"
+          tar -xzf "$RUNNER_TEMP/lz4.tar.gz" --strip-components=1 -C "$RUNNER_TEMP/lz4-src"
+          make -C "$RUNNER_TEMP/lz4-src" -j"$(nproc)"
+          sudo make -C "$RUNNER_TEMP/lz4-src" install
+          lz4 --version
+
+      - name: Prepare AnyKernel3 installer
+        run: |
+          git clone --depth=1 https://github.com/osm0sis/AnyKernel3.git tools/AnyKernel3
+          test -f tools/AnyKernel3/anykernel.sh
+
+      - name: Build SynThinkV1
+        env:
+          ARCH: arm64
+          SUBARCH: arm64
+          SYNTHINK_DEFCONFIG: vendor/synthink_defconfig
+          SYNTHINK_TOOLCHAIN: clang
+          JOBS: 4
+        run: |
+          clang --version
+          make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 vendor/synthink_defconfig
+          grep -E '^CONFIG_LTO(=|_)' out/.config
+          ./compile.sh --dirty
+
+      - name: Verify flashable ZIP
+        run: |
+          set -e
+          ZIP_FILE="$(find out/zip -maxdepth 1 -type f -name 'SynThinkV1*.zip' -print -quit)"
+          test -n "$ZIP_FILE"
+          unzip -t "$ZIP_FILE"
+          sha256sum "$ZIP_FILE" | tee out/zip/SHA256SUMS.txt
+          echo "FLASHABLE_ZIP=$ZIP_FILE" >> "$GITHUB_ENV"
+
+      - name: Upload recovery ZIP and build logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: SynThinkV1-beryllium-build
+          path: |
+            out/zip/*.zip
+            out/zip/SHA256SUMS.txt
+            out/build.log
+            out/warning.log
+          if-no-files-found: warn
+          retention-days: 14
