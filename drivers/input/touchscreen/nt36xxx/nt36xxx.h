@@ -193,6 +193,7 @@ struct nvt_ts_data {
 	uint8_t xbuf[1025];
 	struct mutex xbuf_lock;
 	bool irq_enabled;
+	bool irq_wake_enabled;
 #ifdef CONFIG_NOVATEK_TRUSTED_TOUCH
 	struct trusted_touch_vm_info *vm_info;
 	struct mutex nvt_clk_io_ctrl_mutex;
