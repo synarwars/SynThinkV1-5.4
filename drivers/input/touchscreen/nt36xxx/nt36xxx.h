@@ -194,6 +194,12 @@ struct nvt_ts_data {
 	struct mutex xbuf_lock;
 	bool irq_enabled;
 	bool irq_wake_enabled;
+#if defined(CONFIG_MACH_XIAOMI_SDM845) && WAKEUP_GESTURE
+	struct regulator *vddio_reg;
+	struct regulator *lab_reg;
+	struct regulator *ibb_reg;
+	bool dt2w_power_held;
+#endif
 #ifdef CONFIG_NOVATEK_TRUSTED_TOUCH
 	struct trusted_touch_vm_info *vm_info;
 	struct mutex nvt_clk_io_ctrl_mutex;
