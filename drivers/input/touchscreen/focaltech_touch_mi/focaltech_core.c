@@ -524,6 +524,7 @@ static int fts_pinctrl_init(struct fts_ts_data *ts)
 	if (IS_ERR_OR_NULL(ts->pins_release)) {
 		FTS_ERROR("Pin state[release] not found");
 		ret = PTR_ERR(ts->pins_release);
+		goto err_pinctrl_lookup;
 	}
 
 	return 0;

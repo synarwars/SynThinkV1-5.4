@@ -122,6 +122,20 @@
 			};
 		};
 
+		ts_release: ts_release {
+			mux {
+				pins = "gpio31", "gpio32";
+				function = "gpio";
+			};
+
+			config {
+				pins = "gpio31", "gpio32";
+				drive-strength = <2>;
+				bias-disable;
+				input-enable;
+			};
+		};
+
 		ts_int_suspend: ts_int_suspend {
 			mux {
 				pins = "gpio31";
