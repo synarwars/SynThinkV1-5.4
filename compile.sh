@@ -272,7 +272,7 @@ def set_node_status(source, node, status):
     else:
         node_line = source.rfind("\n", 0, start) + 1
         node_indent = source[node_line:start]
-        property_indent = node_indent + "\t"
+        property_indent = node_indent + "\t\t"
         brace = block.find("{")
         block = block[:brace + 1] + "\n" + property_indent + 'status = "' + status + '";' + block[brace + 1:]
     return source[:start] + block + source[end:]
