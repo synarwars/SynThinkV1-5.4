@@ -1225,7 +1225,13 @@ static void nvt_irq_enable(bool enable)
 #ifdef CONFIG_NOVATEK_TRUSTED_TOUCH
 			/* trusted_touch_underway is set in LA only */
 			if (atomic_read(&ts->trusted_touch_underway))
-				enable_irq_wake(ts->client->irq);
+				if (!ts->irq_wake_enabled) {
+			ret = enable_irq_wake(ts->client->irq);
+			if (!ret)
+				ts->irq_wake_enabled = true;
+			else
+				NVT_ERR("enable_irq_wake failed: %d\\n", ret);
+		}
 			else
 				enable_irq(ts->client->irq);
 #else
@@ -3074,6 +3080,7 @@ static void nvt_ts_shutdown(struct i2c_client *client)
 static int32_t nvt_ts_suspend(struct device *dev)
 {
 	uint8_t buf[4] = {0};
+	int ret;
 #if MT_PROTOCOL_B
 	uint32_t i = 0;
 #endif
@@ -3160,7 +3167,17 @@ static int32_t nvt_ts_suspend(struct device *dev)
  *******************************************************/
 static int32_t nvt_ts_resume(struct device *dev)
 {
+	int ret;
+
 	NVT_LOG("start\n");
+
+	if (ts->irq_wake_enabled) {
+		ret = disable_irq_wake(ts->client->irq);
+		if (!ret)
+			ts->irq_wake_enabled = false;
+		else
+			NVT_ERR("disable_irq_wake failed: %d\\n", ret);
+	}
 
 	if (bTouchIsAwake || ts->fw_ver == 0) {
 		nvt_ts_late_probe(ts->client, ts->id);
