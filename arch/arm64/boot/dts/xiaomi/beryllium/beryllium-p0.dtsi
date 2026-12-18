@@ -282,6 +282,7 @@
 &qupv3_se14_i2c {
 	status = "ok";
 	/* Novatek device tree node */
+	/* Keep NVT before FTS: failed NVT ID probe releases shared GPIOs for FTS. */
 	novatek@62 {
 		compatible = "novatek,NVT-ts_mi845";
 		reg = <0x62>;
