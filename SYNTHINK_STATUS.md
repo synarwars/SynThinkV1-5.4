@@ -166,3 +166,12 @@ Reference: https://github.com/umrsrn1318/akedore-neo (Linux 5.4.302 for berylliu
 - For the next boot candidate, restored the baseline non-LTO choice while keeping ZyC Clang 15.0.7, the current kernel sources, and the existing display clock/panel definitions unchanged.
 - CI now asserts `CONFIG_LTO_NONE=y` and rejects enabled `CONFIG_LTO`, `CONFIG_LTO_CLANG`, or `CONFIG_THINLTO`. This is a controlled diagnostic to reduce variables during boot recovery, not a claim that ThinLTO caused the black screen.
 - The next artifact must pass a full clean build and ZIP checks. Only a real POCO F1 boot to visible Android homescreen can establish whether this configuration improves the black-screen regression.
+
+
+## Qualcomm display build-path verification — 2026-12-18
+
+- Followed the build path from the top-level kernel Makefile through `techpack/Kbuild` into `techpack/display/Makefile`.
+- For `CONFIG_ARCH_SDM845=y`, the display Makefile includes `techpack/display/config/sdm845disp.conf`, which enables the vendor SDE/DSI build variables for the techpack build. Therefore, the main generated `.config` showing `# CONFIG_DRM_MSM is not set` does not by itself mean the vendor techpack display stack was omitted.
+- Verified against CI #17 job logs: `techpack/display/msm/dsi/dsi_display.o`, `dsi_panel.o`, SDE objects including `sde_kms.o`, and `techpack/display/msm/built-in.a` were compiled/archived.
+- No duplicate generic MSM DRM stack was enabled in the main `.config`; do not turn on `CONFIG_DRM_MSM` in the defconfig without checking the vendor techpack build interaction.
+- The display stack is present in the compiled candidate. Panel selection, early DSI clock/power sequence and visible first-frame behavior remain device-runtime questions.
