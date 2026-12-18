@@ -12,6 +12,10 @@ on:
       - 'drivers/input/touchscreen/focaltech_touch_mi/**'
       - '.github/workflows/synthink-build.yml'
 
+concurrency:
+  group: synthink-beryllium-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
