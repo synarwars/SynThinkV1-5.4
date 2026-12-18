@@ -81,16 +81,19 @@ setup_toolchain() {
         log_info "GCC32: ${TC32_DIR}"
     else
         if [[ ! -x "${CLANG_DIR}/bin/clang" ]]; then
-            if command -v clang >/dev/null 2>&1; then
-                CLANG_DIR="$(dirname "$(dirname "$(command -v clang)")")"
-                log_warn "Neutron clang not found, using system clang: ${CLANG_DIR}"
-            else
-                log_error "clang toolchain not found: ${CLANG_DIR}"
-                exit 1
-            fi
+            log_error "Required ZyC Clang 15.0.7 not found: ${CLANG_DIR}"
+            log_error "Set CLANG_DIR to the ZyC Clang 15.0.7 toolchain root."
+            exit 1
         fi
         export PATH="${CLANG_DIR}/bin:${PATH}"
-        log_info "Clang: ${CLANG_DIR}"
+        local clang_version
+        clang_version="$("${CLANG_DIR}/bin/clang" --version | head -n 1)"
+        if [[ "$clang_version" != *"15.0.7"* ]]; then
+            log_error "Wrong Clang version; expected ZyC Clang 15.0.7, got: $clang_version"
+            exit 1
+        fi
+        log_info "Required ZyC Clang: ${CLANG_DIR}"
+        log_info "$clang_version"
     fi
 
     export ARCH SUBARCH
