@@ -262,19 +262,19 @@ def set_node_status(source, node, status):
     # Vendor DTS variants may omit status entirely. Normalize active status
     # assignments, or insert one when absent, without requiring an exact count.
     import re
-    status_re = re.compile(r'(?m)^([ \\t]*)status\\s*=\\s*"[^"]*"\\s*;[ \\t]*$')
+    status_re = re.compile(r'(?m)^([ \t]*)status\s*=\s*"[^"]*"\s*;[ \t]*$')
     matches = list(status_re.finditer(block))
     if matches:
         indent = matches[0].group(1)
         block = status_re.sub("", block)
         brace = block.find("{")
-        block = block[:brace + 1] + "\\n" + indent + 'status = "' + status + '";' + block[brace + 1:]
+        block = block[:brace + 1] + "\n" + indent + 'status = "' + status + '";' + block[brace + 1:]
     else:
-        node_line = source.rfind("\\n", 0, start) + 1
+        node_line = source.rfind("\n", 0, start) + 1
         node_indent = source[node_line:start]
-        property_indent = node_indent + "\\t"
+        property_indent = node_indent + "\t"
         brace = block.find("{")
-        block = block[:brace + 1] + "\\n" + property_indent + 'status = "' + status + '";' + block[brace + 1:]
+        block = block[:brace + 1] + "\n" + property_indent + 'status = "' + status + '";' + block[brace + 1:]
     return source[:start] + block + source[end:]
 
 if variant == "nvt":
