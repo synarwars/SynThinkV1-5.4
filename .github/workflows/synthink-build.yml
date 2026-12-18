@@ -73,7 +73,6 @@ jobs:
           SUBARCH: arm64
           SYNTHINK_DEFCONFIG: vendor/synthink_defconfig
           SYNTHINK_TOOLCHAIN: clang
-          JOBS: 4
         run: |
           export PATH="$RUNNER_TEMP/lz4/bin:$CLANG_DIR/bin:$PATH"
           test "$(command -v lz4)" = "$RUNNER_TEMP/lz4/bin/lz4"
@@ -84,6 +83,8 @@ jobs:
           grep -qx 'CONFIG_LTO=y' out/.config
           grep -qx 'CONFIG_LTO_CLANG=y' out/.config
           grep -qx 'CONFIG_THINLTO=y' out/.config
+          grep -qx 'CONFIG_CLANG_VERSION=150007' out/.config
+          grep -q '^CONFIG_CC_VERSION_TEXT="ZyC clang version 15\\.0\\.7' out/.config
           ./compile.sh --dirty
 
       - name: Verify flashable ZIP
