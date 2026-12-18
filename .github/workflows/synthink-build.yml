@@ -126,6 +126,7 @@ jobs:
           grep -q 'pinctrl-names = "pmx_ts_active", "pmx_ts_suspend", "pmx_ts_release";' arch/arm64/boot/dts/xiaomi/beryllium/beryllium-p0.dtsi
           grep -q 'pinctrl-2 = <&ts_release>;' arch/arm64/boot/dts/xiaomi/beryllium/beryllium-p0.dtsi
           grep -q 'ts_release: ts_release' arch/arm64/boot/dts/xiaomi/beryllium/beryllium-p0-pinctrl.dtsi
+          grep -q 'Do not switch shared GPIO31/32' drivers/input/touchscreen/focaltech_touch_mi/focaltech_core.c
           NVT_NODE_LINE=$(grep -n 'novatek@62' arch/arm64/boot/dts/xiaomi/beryllium/beryllium-p0.dtsi | cut -d: -f1)
           FTS_NODE_LINE=$(grep -n 'focaltech@38' arch/arm64/boot/dts/xiaomi/beryllium/beryllium-p0.dtsi | cut -d: -f1)
           test "$NVT_NODE_LINE" -lt "$FTS_NODE_LINE"
