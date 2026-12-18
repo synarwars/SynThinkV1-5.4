@@ -88,6 +88,10 @@ static int fts_ts_resume(struct device *dev);
 static void fts_resume_work(struct work_struct *work);
 static void fts_suspend_work(struct work_struct *work);
 extern const char *dsi_get_display_name(void);
+#if defined(CONFIG_MACH_XIAOMI_SDM845) && FTS_GESTURE_EN
+extern void dsi_panel_doubleclick_enable(bool on);
+static bool panel_kept_on;
+#endif
 
 #if FTS_CHARGER_EN
 extern int fts_charger_mode_set(struct i2c_client *client, bool on);
@@ -1941,14 +1945,28 @@ static int fb_notifier_callback(struct notifier_block *self, unsigned long event
 	int *blank;
 	struct fts_ts_data *fts_data = container_of(self, struct fts_ts_data, fb_notif);
 
-	if (evdata && evdata->data && event == DRM_EVENT_BLANK && fts_data && fts_data->client) {
-		blank = evdata->data;
-		flush_workqueue(fts_data->event_wq);
+	if (!evdata || !evdata->data || !fts_data || !fts_data->client)
+		return 0;
 
-		if (*blank == DRM_BLANK_UNBLANK)
-			queue_work(fts_data->event_wq, &fts_data->resume_work);
-		else if (*blank == DRM_BLANK_POWERDOWN)
-			queue_work(fts_data->event_wq, &fts_data->suspend_work);
+	blank = evdata->data;
+	if (event == DRM_EARLY_EVENT_BLANK && *blank == DRM_BLANK_POWERDOWN) {
+		flush_workqueue(fts_data->event_wq);
+#if defined(CONFIG_MACH_XIAOMI_SDM845) && FTS_GESTURE_EN
+		if (fts_gesture_enabled()) {
+			dsi_panel_doubleclick_enable(true);
+			panel_kept_on = true;
+		}
+#endif
+		queue_work(fts_data->event_wq, &fts_data->suspend_work);
+	} else if (event == DRM_EVENT_BLANK && *blank == DRM_BLANK_UNBLANK) {
+#if defined(CONFIG_MACH_XIAOMI_SDM845) && FTS_GESTURE_EN
+		if (panel_kept_on) {
+			dsi_panel_doubleclick_enable(false);
+			panel_kept_on = false;
+		}
+#endif
+		flush_workqueue(fts_data->event_wq);
+		queue_work(fts_data->event_wq, &fts_data->resume_work);
 	}
 
 	return 0;
