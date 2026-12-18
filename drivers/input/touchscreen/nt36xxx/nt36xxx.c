@@ -3176,7 +3176,7 @@ static int32_t nvt_ts_resume(struct device *dev)
 		if (!ret)
 			ts->irq_wake_enabled = false;
 		else
-			NVT_ERR("disable_irq_wake failed: %d\\n", ret);
+			NVT_ERR("disable_irq_wake failed: %d\n", ret);
 	}
 
 	if (bTouchIsAwake || ts->fw_ver == 0) {
