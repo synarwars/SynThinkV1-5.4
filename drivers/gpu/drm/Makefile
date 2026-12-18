@@ -94,7 +94,11 @@ obj-y			+= tilcdc/
 obj-$(CONFIG_DRM_QXL) += qxl/
 obj-$(CONFIG_DRM_BOCHS) += bochs/
 obj-$(CONFIG_DRM_VIRTIO_GPU) += virtio/
+# SDM845 uses the downstream techpack/display MSM driver. Building this
+# in-tree DRM MSM copy as well duplicates MSM DRM and Adreno symbols.
+ifneq ($(CONFIG_ARCH_SDM845),y)
 obj-$(CONFIG_DRM_MSM) += msm/
+endif
 obj-$(CONFIG_DRM_TEGRA) += tegra/
 obj-$(CONFIG_DRM_STM) += stm/
 obj-$(CONFIG_DRM_STI) += sti/
