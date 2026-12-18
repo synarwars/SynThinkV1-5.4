@@ -133,7 +133,7 @@ jobs:
           grep -qx 'CONFIG_CLANG_VERSION=150007' out/.config
           grep -q '^CONFIG_CC_VERSION_TEXT="ZyC clang version 15\.0\.7' out/.config
           ./compile.sh --dirty
-          test -s out/drivers/kernelsu/kernelsu.o
+          test -s out/drivers/kernelsu/built-in.a
           grep -q -- '-- BakaSU version name:' out/build.log
 
       - name: Verify flashable ZIP
