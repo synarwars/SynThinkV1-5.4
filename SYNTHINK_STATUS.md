@@ -184,3 +184,11 @@ Reference: https://github.com/umrsrn1318/akedore-neo (Linux 5.4.302 for berylliu
 - Found an FTS MI cleanup defect: the global `fts_data` pointer was assigned before hardware identification but was not cleared when probe failed or the device was removed. Added guarded pointer clearing at both cleanup sites to prevent a stale global pointer after the nonmatching FTS node fails to claim the shared GPIOs.
 - CI now asserts the NVT node appears before the FTS node, in addition to checking both driver symbols and exact OF compatible strings.
 - This is source-level probe arbitration and cleanup hardening. Actual controller selection, touch reports, firmware, IRQ and repeated suspend/resume still require device validation.
+
+
+## NVT DT2W IRQ-wake balance fix — 2026-12-18
+
+- Added per-device `irq_wake_enabled` state to the NVT MI845 driver.
+- NVT suspend enables IRQ wake only when not already enabled and records success; resume disables IRQ wake only when the driver successfully enabled it, including the firmware-reprobe resume path.
+- This removes the known unpaired/unconditional `enable_irq_wake()` call. It is a source-level correction; DT2W still requires on-device suspend/wake validation on the actual NVT panel.
+- FTS panel selection, FTS input registration, display black-screen/bootanimation, and stuttering are not claimed fixed by this change.
