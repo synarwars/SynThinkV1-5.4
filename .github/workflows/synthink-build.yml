@@ -50,6 +50,17 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Integrate BakaSU for Linux 5.4 (pinned manual hooks)
+        env:
+          BAKASU_COMMIT: 8b98ae9133db451b18069e162fd888742f7d2dd3
+        run: |
+          curl -fL --retry 5 "https://raw.githubusercontent.com/Baka-SU/BakaSU/$BAKASU_COMMIT/kernel/setup.sh" -o "$RUNNER_TEMP/bakasu-setup.sh"
+          bash "$RUNNER_TEMP/bakasu-setup.sh" "$BAKASU_COMMIT"
+          test -L drivers/kernelsu
+          test -f KernelSU/kernel/Makefile
+          grep -Fq 'obj-$(CONFIG_KSU) += kernelsu/' drivers/Makefile
+          grep -Fq 'source "drivers/kernelsu/Kconfig"' drivers/Kconfig
+
       - name: Install build dependencies
         run: |
           sudo apt-get update
@@ -96,6 +107,11 @@ jobs:
           lz4 --version
           clang --version
           make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 vendor/synthink_defconfig
+          grep -qx 'CONFIG_KSU=y' out/.config
+          grep -qx 'CONFIG_KSU_MANUAL_HOOK=y' out/.config
+          ! grep -q '^CONFIG_KSU_TRACEPOINT_HOOK=y' out/.config
+          test -d out/drivers/kernelsu
+          grep -q 'kernelsu' out/build.log || true
           grep -qx 'CONFIG_TOUCHSCREEN_NT36XXX_MI845=y' out/.config
           grep -qx 'CONFIG_TOUCHSCREEN_FTS_MI=y' out/.config
           grep -q 'compatible = "novatek,NVT-ts_mi845";' arch/arm64/boot/dts/xiaomi/beryllium/beryllium-p0.dtsi
