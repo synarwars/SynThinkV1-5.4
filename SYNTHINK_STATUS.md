@@ -148,3 +148,13 @@ Reference: https://github.com/umrsrn1318/akedore-neo (Linux 5.4.302 for berylliu
 4. Review NVT and FTS complete probe/PM/IRQ paths and shared-resource behavior; implement fixes as isolated commits.
 5. Audit in-tree LZ4 API/stack usage and run kernel-side compression/decompression tests; separately validate ZRAM.
 6. After each source batch, build, inspect the ZIP and record SHA-256. Hardware acceptance remains mandatory for boot, display, NVT, FTS, DT2W and performance.
+
+
+## Dual touchscreen binding correction — 2026-12-18
+
+- The active defconfig selects the MI-specific drivers: `CONFIG_TOUCHSCREEN_NT36XXX_MI845=y` and `CONFIG_TOUCHSCREEN_FTS_MI=y`.
+- The active NVT MI845 driver matches only `novatek,NVT-ts_mi845`; the beryllium DTS had `novatek,NVT-ts`, so the NVT driver could not bind to its node. Corrected the NVT node compatible string to the exact MI845 driver's OF match.
+- The FTS MI driver matches `focaltech,focal`, which already matches the FTS node. Both nodes remain present and both driver implementations remain enabled.
+- Both controllers share reset GPIO 32 and interrupt GPIO 31. This change corrects NVT binding but does not prove probe arbitration, firmware, IRQ, touch reports, DT2W or suspend/resume. Those remain hardware acceptance tests.
+- CI now watches the actual `nt36xxx_los/` active NVT driver path and validates both selected MI driver symbols and their DTS compatible strings. Pull requests targeting `main` also run the build workflow.
+- No display fix, boot success, or runtime touchscreen success is claimed by this source-level correction.

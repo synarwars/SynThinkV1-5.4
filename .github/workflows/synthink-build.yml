@@ -11,6 +11,23 @@ on:
       - 'gcompile.sh'
       - 'drivers/input/touchscreen/focaltech_touch_mi/**'
       - 'drivers/input/touchscreen/nt36xxx/**'
+      - 'drivers/input/touchscreen/nt36xxx_los/**'
+      - 'drivers/input/touchscreen/Makefile'
+      - 'arch/arm64/boot/dts/xiaomi/**'
+      - 'arch/arm64/boot/dts/qcom/**'
+      - 'techpack/display/**'
+      - '.github/workflows/synthink-build.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'arch/arm64/configs/vendor/synthink_defconfig'
+      - 'compile.sh'
+      - 'packaging/beryllium-anykernel.sh'
+      - 'gcompile.sh'
+      - 'drivers/input/touchscreen/focaltech_touch_mi/**'
+      - 'drivers/input/touchscreen/nt36xxx/**'
+      - 'drivers/input/touchscreen/nt36xxx_los/**'
+      - 'drivers/input/touchscreen/Makefile'
       - 'arch/arm64/boot/dts/xiaomi/**'
       - 'arch/arm64/boot/dts/qcom/**'
       - 'techpack/display/**'
@@ -79,6 +96,10 @@ jobs:
           lz4 --version
           clang --version
           make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 vendor/synthink_defconfig
+          grep -qx 'CONFIG_TOUCHSCREEN_NT36XXX_MI845=y' out/.config
+          grep -qx 'CONFIG_TOUCHSCREEN_FTS_MI=y' out/.config
+          grep -q 'compatible = "novatek,NVT-ts_mi845";' arch/arm64/boot/dts/xiaomi/beryllium/beryllium-p0.dtsi
+          grep -q 'compatible = "focaltech,focal";' arch/arm64/boot/dts/xiaomi/beryllium/beryllium-p0.dtsi
           grep -E '^CONFIG_LTO(=|_)' out/.config
           grep -qx 'CONFIG_LTO=y' out/.config
           grep -qx 'CONFIG_LTO_CLANG=y' out/.config
