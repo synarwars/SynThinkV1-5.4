@@ -12,8 +12,8 @@ Baseline: `6730a4b90cacd2f48ca1a10ec56b0d754b4f6404` (known booting baseline rep
   - `CONFIG_LTO_CLANG_THIN=y`
 - Beryllium config already selects the Xiaomi FTS-MI and Novatek NT36XXX touchscreen drivers.
 - `compile.sh` now defaults to the SynThinkV1 defconfig and ZyC Clang 15.0.7 toolchain directory.
-- Build banner and author line identify `SynThink` / `by @synarwars`.
-- Added GitHub Actions workflow `.github/workflows/synthink-build.yml` to fetch ZyC Clang 15.0.7-20260801, build host LZ4 1.11.1, compile the kernel and produce a ZIP artifact using AnyKernel3.
+- Build banner is a single `SynThink` wordmark with a lamp accent above the i position and `by @synarwars` beneath; kernel build metadata defaults to `synarwars` / `SynThinkV1`.
+- Added GitHub Actions workflow `.github/workflows/synthink-build.yml` to fetch ZyC Clang 15.0.7-20260801, build host LZ4 1.11.1, compile the kernel and produce a ZIP artifact using AnyKernel3. The package step now replaces the upstream template's unrelated example installer with `packaging/beryllium-anykernel.sh`, device-checking `beryllium`/`PocoF1` and targeting `/dev/block/bootdevice/by-name/boot` as a non-A/B device; CI checks these exact installer properties inside the ZIP.
 
 ## Not yet verified
 
@@ -30,7 +30,7 @@ Baseline: `6730a4b90cacd2f48ca1a10ec56b0d754b4f6404` (known booting baseline rep
 - Restored `fw_ft8719_e10.i` (413,593 bytes) and `fw_ft3518_e5.i` (268,538 bytes) under `drivers/input/touchscreen/focaltech_touch_mi/include/firmware/` from a matching public beryllium kernel tree. Both blob IDs independently match a second beryllium kernel mirror.
 - Updated CI path filters so changes under the FocalTech driver trigger the beryllium build workflow.
 - CI now verifies the Linux 5.4 native ThinLTO symbols (`CONFIG_LTO=y`, `CONFIG_LTO_CLANG=y`, `CONFIG_THINLTO=y`). `CONFIG_LTO_CLANG_THIN` is not a recognized symbol in this kernel tree; the actual ThinLTO selector is `CONFIG_THINLTO`.
-- Latest build after the Pramboot restoration is queued as Actions run `50245547214`; do not claim a successful image or installer until this run finishes and the ZIP integrity/device assertions pass.
+- Build run `50245547214` is compiling with the restored Pramboot include. Subsequent commits add the single lamp wordmark and a device-specific AnyKernel3 installer with CI assertions; their builds must complete before any ZIP is declared ready.
 
 ## Next verification sequence
 
