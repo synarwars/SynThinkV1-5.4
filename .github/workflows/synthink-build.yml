@@ -59,6 +59,7 @@ jobs:
           SYNTHINK_TOOLCHAIN: clang
           JOBS: 4
         run: |
+          export PATH="$CLANG_DIR/bin:$PATH"
           clang --version
           make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 vendor/synthink_defconfig
           grep -E '^CONFIG_LTO(=|_)' out/.config
