@@ -135,11 +135,11 @@ jobs:
           grep -qx 'CONFIG_CLANG_VERSION=150007' out/.config
           grep -q '^CONFIG_CC_VERSION_TEXT="ZyC clang version 15\.0\.7' out/.config
           ./compile.sh --touch-nvt --dirty
+          grep -q -- '-- BakaSU version name:' out/build.log
           cp out/build.log out/build-nvt.log
           ./compile.sh --touch-fts --dirty
           cp out/build.log out/build-fts.log
           test -s out/drivers/kernelsu/built-in.a
-          grep -q -- '-- BakaSU version name:' out/build.log
 
       - name: Verify flashable ZIP
         run: |
