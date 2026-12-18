@@ -8,6 +8,7 @@ on:
       - 'arch/arm64/configs/vendor/synthink_defconfig'
       - 'compile.sh'
       - 'gcompile.sh'
+      - 'drivers/input/touchscreen/focaltech_touch_mi/**'
       - '.github/workflows/synthink-build.yml'
 
 permissions:
@@ -66,6 +67,9 @@ jobs:
           clang --version
           make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 vendor/synthink_defconfig
           grep -E '^CONFIG_LTO(=|_)' out/.config
+          grep -qx 'CONFIG_LTO=y' out/.config
+          grep -qx 'CONFIG_LTO_CLANG=y' out/.config
+          grep -qx 'CONFIG_LTO_CLANG_THIN=y' out/.config
           ./compile.sh --dirty
 
       - name: Verify flashable ZIP
