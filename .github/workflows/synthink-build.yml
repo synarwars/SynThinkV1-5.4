@@ -10,6 +10,10 @@ on:
       - 'packaging/beryllium-anykernel.sh'
       - 'gcompile.sh'
       - 'drivers/input/touchscreen/focaltech_touch_mi/**'
+      - 'drivers/input/touchscreen/nt36xxx/**'
+      - 'arch/arm64/boot/dts/xiaomi/**'
+      - 'arch/arm64/boot/dts/qcom/**'
+      - 'techpack/display/**'
       - '.github/workflows/synthink-build.yml'
 
 concurrency:
