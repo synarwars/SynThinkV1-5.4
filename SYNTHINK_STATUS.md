@@ -86,3 +86,12 @@ Reference: https://github.com/umrsrn1318/akedore-neo (Linux 5.4.302 for berylliu
 - Removed that fallback. Clang builds now fail closed unless the configured compiler exists and reports version 15.0.7. This prevents accidental mixing with an older/system Clang.
 - `gcompile.sh` is a separate ARM GNU GCC build wrapper, not a second Clang installation; it remains available and is not used by the Clang CI workflow.
 - No bundled legacy Clang binary or second in-repository Clang toolchain was identified by the repository code search. CI run #13 was queued for the updated script; successful compile is still pending.
+
+
+## Host LZ4 isolation audit — 2026-12-18
+
+- The workflow previously compiled LZ4 v1.11.1 and installed it system-wide with `sudo make install` (normally under `/usr/local`). A runner-provided `/usr/bin/lz4` could therefore coexist, creating ambiguity if PATH order changed.
+- Changed CI to install host LZ4 v1.11.1 into an isolated `$RUNNER_TEMP/lz4` prefix, prepend that exact `bin` directory to GitHub Actions PATH, and assert that `command -v lz4` resolves to the isolated binary before kernel compilation.
+- This removes system LZ4 selection ambiguity without deleting or modifying runner packages.
+- The kernel's in-tree `lib/lz4` remains separate from the host `lz4` executable used by build scripts. It was deliberately not replaced or deleted; kernel compression/decompression code must remain version-compatible with the kernel source.
+- Change committed as `bd6a8a36be611d37425aec47e8844a9e680c2c66`. CI validation is pending; host LZ4 version/path must be confirmed in the next completed run.
