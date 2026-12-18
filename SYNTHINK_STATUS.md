@@ -76,3 +76,13 @@ Reference: https://github.com/umrsrn1318/akedore-neo (Linux 5.4.302 for berylliu
 - NVT driver hardcodes `WAKEUP_GESTURE=1`. Its suspend path calls `enable_irq_wake(ts->client->irq)` unconditionally, while the current NVT source contains no matching `disable_irq_wake()` call in its resume path. It also sends the gesture-mode command regardless of the current `gesture_enabled` flag. This is a concrete source-level wake-state imbalance to fix in a separate, isolated touchscreen change after the display candidate build; it is not yet runtime-confirmed.
 - FTS gesture support has explicit suspend/resume handling. Its PM callbacks conditionally pair `enable_irq_wake()` and `disable_irq_wake()` based on `lpwg_mode`. However, this does not establish that the installed panel is FTS or that the firmware/IRQ path works on the user's device.
 - No touch, DT2W, wake-from-suspend, or panel-controller test has been performed on hardware.
+
+
+## Toolchain isolation — 2026-12-18
+
+- Audited `.github/workflows/synthink-build.yml`, `compile.sh`, and `gcompile.sh` for Clang selection.
+- CI downloads ZyC Clang 15.0.7 into an isolated runner-temp directory and prepends that toolchain's `bin` directory to `PATH`.
+- Found a legacy fallback in `compile.sh`: when the configured Clang directory was missing, it silently selected whichever `clang` was on the host `PATH`. This could select Ubuntu/system Clang rather than ZyC.
+- Removed that fallback. Clang builds now fail closed unless the configured compiler exists and reports version 15.0.7. This prevents accidental mixing with an older/system Clang.
+- `gcompile.sh` is a separate ARM GNU GCC build wrapper, not a second Clang installation; it remains available and is not used by the Clang CI workflow.
+- No bundled legacy Clang binary or second in-repository Clang toolchain was identified by the repository code search. CI run #13 was queued for the updated script; successful compile is still pending.
