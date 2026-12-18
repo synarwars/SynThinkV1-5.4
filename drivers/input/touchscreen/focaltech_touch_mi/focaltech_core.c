@@ -391,7 +391,7 @@ static int fts_power_source_init(struct fts_ts_data *data)
 	data->avdd = regulator_get_optional(&data->client->dev, "avdd");
 	if (IS_ERR(data->avdd)) {
 		ret = PTR_ERR(data->avdd);
-		if (ret == -ENODEV) {
+		if (ret == -ENODEV || ret == -ENOENT) {
 			data->avdd = NULL;
 		} else {
 			FTS_ERROR("get avdd regulator failed,ret=%d", ret);
@@ -419,6 +419,10 @@ static int fts_power_source_init(struct fts_ts_data *data)
 err_get_vsn:
 	regulator_put(data->vsp);
 err_get_vsp:
+	if (data->avdd) {
+		regulator_put(data->avdd);
+		data->avdd = NULL;
+	}
 err_set_vtg_vdd:
 	regulator_put(data->vddio);
 
