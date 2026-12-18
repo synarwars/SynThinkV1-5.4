@@ -3112,12 +3112,12 @@ static int32_t nvt_ts_suspend(struct device *dev)
 	CTP_I2C_WRITE(ts->client, I2C_FW_Address, buf, 2);
 
 	if (!ts->irq_wake_enabled) {
-			ret = enable_irq_wake(ts->client->irq);
-			if (!ret)
-				ts->irq_wake_enabled = true;
-			else
-				NVT_ERR("enable_irq_wake failed: %d\n", ret);
-		}
+		ret = enable_irq_wake(ts->client->irq);
+		if (!ret)
+			ts->irq_wake_enabled = true;
+		else
+			NVT_ERR("enable_irq_wake failed: %d\n", ret);
+	}
 
 	NVT_LOG("Enabled touch wakeup gesture\n");
 
