@@ -1,41 +1,43 @@
 # SynThinkV1 — Build and Bring-up Status
 
-Baseline: `6730a4b90cacd2f48ca1a10ec56b0d754b4f6404` (known booting baseline reported by device owner).
+Baseline: `6730a4b90cacd2f48ca1a10ec56b0d754b4f6404` (known-booting POCO F1 baseline reported by device owner).
 
-## Changes committed
+## Implemented in source
 
-- Kernel build identity changed to `SynThinkV1`.
-- Device defconfig renamed from `vendor/hydra_defconfig` to `vendor/synthink_defconfig`.
-- Defconfig requests ThinLTO:
-  - `CONFIG_LTO=y`
-  - `CONFIG_LTO_CLANG=y`
-  - `CONFIG_LTO_CLANG_THIN=y`
-- Beryllium config already selects the Xiaomi FTS-MI and Novatek NT36XXX touchscreen drivers.
-- `compile.sh` now defaults to the SynThinkV1 defconfig and ZyC Clang 15.0.7 toolchain directory.
-- Build banner is a single `SynThink` wordmark with a lamp accent above the i position and `by @synarwars` beneath; kernel build metadata defaults to `synarwars` / `SynThinkV1`.
-- Added GitHub Actions workflow `.github/workflows/synthink-build.yml` to fetch ZyC Clang 15.0.7-20260801, build host LZ4 1.11.1, compile the kernel and produce a ZIP artifact using AnyKernel3. The package step now replaces the upstream template's unrelated example installer with `packaging/beryllium-anykernel.sh`, device-checking `beryllium`/`PocoF1` and targeting `/dev/block/bootdevice/by-name/boot` as a non-A/B device; CI checks these exact installer properties inside the ZIP.
+- Kernel identity: `SynThinkV1`; local version suffix `-SynThinkV1`.
+- Device config renamed to `arch/arm64/configs/vendor/synthink_defconfig`; build scripts default to this config.
+- Build banner is emitted once by `compile.sh`: SynThink wordmark, lamp accent, and `by @synarwars`.
+- Build metadata defaults to `synarwars` / `SynThinkV1`.
+- ThinLTO configuration is requested and checked by CI: `CONFIG_LTO=y`, `CONFIG_LTO_CLANG=y`, `CONFIG_THINLTO=y`. The tree's generated config also carries `CONFIG_LTO_CLANG_THIN=y`.
+- GitHub Actions workflow installs ZyC Clang `15.0.7-20260801`, builds host LZ4 `v1.11.1`, compiles arm64 with `LLVM=1 LLVM_IAS=1`, and packages AnyKernel3 for POCO F1 / beryllium.
+- Device installer checks `beryllium` / `PocoF1`, targets the A-only boot partition `/dev/block/bootdevice/by-name/boot`, and disables slot-device handling.
+- FocalTech firmware includes and FT8719 Pramboot were restored from matching public beryllium source references; firmware bytes were not fabricated.
+- FocalTech null-state checks in `focaltech_flash.c` were corrected from `&&` to `||`.
+- CI serializes beryllium builds and cancels superseded runs.
 
-## Not yet verified
+## Successful build — 2026-12-18
 
-- GitHub Actions run `50241796166` successfully installed ZyC Clang 15.0.7 and host LZ4 1.11.1, generated the requested config, and compiled most of the kernel. It then stopped at a missing FT8719 Pramboot include. Restored `FT8719_Pramboot_V0.5_20171221.i` from the same public beryllium source commit `c0fda2d755504c6347b622b28aaf06afdef6c950`; the exact upstream blob is 15,329 bytes. The two previously missing FocalTech firmware includes (`fw_ft8719_e10.i`, `fw_ft3518_e5.i`) are also restored at their required paths. This is source restoration, not proof of physical panel firmware compatibility.
-- Kernel image has not yet been validated against the POCO F1 boot chain after these changes.
-- Recovery ZIP has not yet been installed or boot-tested on-device.
-- The kernel's in-tree `lib/lz4` implementation has NOT been replaced. The workflow upgrades the host LZ4 utility to 1.11.1; replacing in-kernel LZ4 requires API/config compatibility checks and a successful build.
-- Fixed two null-pointer guard conditions in `focaltech_flash.c` (`&&` to `||`) so missing upgrade state is rejected before dereferencing it. This is source-level only and has not yet been compile-verified. NVT/FTS runtime faults and DT2W still need device logs and panel-specific validation. Both touchscreen drivers are already selected by the beryllium config; this alone does not prove their IRQ, reset, regulator, firmware, or suspend/resume wiring is correct.
-- Severe stuttering still needs runtime evidence (CPUFreq/schedutil, KGSL/devfreq, memory reclaim/zram, I/O and thermal throttling). No blind frequency or voltage changes have been applied.
-- Camera, USB/charging and transfer paths have not yet been hardware-tested after this branch of changes.
+- Workflow: `SynThinkV1 beryllium build`, run `50245777940` (run #11).
+- Built commit: `160f54fb9452daef202c93077c783f097ee08039`.
+- Result: all workflow steps succeeded, including ZyC Clang installation, host LZ4 1.11.1 build, kernel compilation, flashable ZIP checks, and artifact upload.
+- Kernel image: `Image.gz-dtb` (23,879,169 bytes).
+- Recovery package: `SynThinkV1-OC805.zip` (24,658,963 bytes).
+- SHA-256: `179e00f6c39f705fa53c2848a375b74f7eae6193a6f64140332fe84ff63aebb8`.
+- ZIP integrity check passed. Installer content was inspected and confirms beryllium/PocoF1 device checks, A-only boot partition, and `IS_SLOT_DEVICE=0`.
+- Build warnings (non-fatal): misleading indentation in `fs/crypto/policy.c`, unused `vreg_fail` label in DSI display, and static `embms_tm_multicast_recv` export warning.
 
-## Latest repository updates (2026-12-18)
+## Still not device-verified
 
-- Restored `fw_ft8719_e10.i` (413,593 bytes) and `fw_ft3518_e5.i` (268,538 bytes) under `drivers/input/touchscreen/focaltech_touch_mi/include/firmware/` from a matching public beryllium kernel tree. Both blob IDs independently match a second beryllium kernel mirror.
-- Updated CI path filters so changes under the FocalTech driver trigger the beryllium build workflow.
-- CI now verifies the Linux 5.4 native ThinLTO symbols (`CONFIG_LTO=y`, `CONFIG_LTO_CLANG=y`, `CONFIG_THINLTO=y`). `CONFIG_LTO_CLANG_THIN` is not a recognized symbol in this kernel tree; the actual ThinLTO selector is `CONFIG_THINLTO`.
-- Build run `50245547214` is compiling with the restored Pramboot include. Subsequent commits add the single lamp wordmark and a device-specific AnyKernel3 installer with CI assertions; their builds must complete before any ZIP is declared ready.
+- The successful CI build and ZIP structure do not prove physical flash/boot success. The package has not been flashed or boot-tested on the POCO F1.
+- FTS/NVT touch, DT2W, IRQ/reset/regulator and suspend/resume behavior require real panel/device logs. Presence of both drivers and inclusion of firmware do not prove every panel variant works.
+- Severe stuttering requires runtime evidence across CPUFreq/scheduler, KGSL/devfreq, memory reclaim/ZRAM, storage I/O and thermal throttling. No blind voltage/frequency changes were made.
+- Camera, USB data/transfer, charging and thermal behavior remain untested on-device.
+- Host LZ4 utility is upgraded to 1.11.1. The kernel's in-tree `lib/lz4` has not been replaced; that is a separate compatibility-sensitive change.
+- The successful build is the default OC805 variant only; other variants have not been built/validated.
 
-## Next verification sequence
+## Next work
 
-1. Complete the build after restoring the missing FT8719 Pramboot blob; resolve any further compiler errors from the exact device-matched sources. Do not synthesize firmware.
-2. Inspect ZIP contents and installer device assertions before any flash.
-3. Preserve the known-booting baseline and test only on the POCO F1 (beryllium), with a recovery backup available.
-4. Capture `dmesg`/logcat around touchscreen probe, IRQ, suspend/resume and performance stalls to make targeted fixes.
-5. Only mark a feature fixed after a real device test.
+1. Preserve the known-booting baseline and flash only on POCO F1 (beryllium) with a recovery backup available.
+2. Collect targeted `dmesg`/logcat evidence for FTS/NVT, DT2W, stutter, thermal, GPU, camera, USB and charging issues; make narrowly scoped fixes against the matching hardware sources.
+3. Build and inspect additional variants only after the default package is device-tested.
+4. Mark any hardware feature fixed only after an actual device test.
