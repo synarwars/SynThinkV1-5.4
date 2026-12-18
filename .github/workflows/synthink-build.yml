@@ -121,6 +121,10 @@ jobs:
           grep -qx 'CONFIG_KSU_MANUAL_HOOK_AUTO_INPUT_HOOK=y' out/.config
           grep -qx 'CONFIG_TOUCHSCREEN_NT36XXX_MI845=y' out/.config
           grep -qx 'CONFIG_TOUCHSCREEN_FTS_MI=y' out/.config
+          grep -qx 'CONFIG_DRM_MSM=y' out/.config
+          grep -qx 'CONFIG_DRM_MSM_DSI=y' out/.config
+          grep -qx 'CONFIG_DRM_MSM_DSI_PLL=y' out/.config
+          grep -qx 'CONFIG_DRM_MSM_DSI_10NM_PHY=y' out/.config
           grep -q 'compatible = "novatek,NVT-ts_mi845";' arch/arm64/boot/dts/xiaomi/beryllium/beryllium-p0.dtsi
           grep -q 'compatible = "focaltech,focal";' arch/arm64/boot/dts/xiaomi/beryllium/beryllium-p0.dtsi
           grep -q 'pinctrl-names = "pmx_ts_active", "pmx_ts_suspend", "pmx_ts_release";' arch/arm64/boot/dts/xiaomi/beryllium/beryllium-p0.dtsi
