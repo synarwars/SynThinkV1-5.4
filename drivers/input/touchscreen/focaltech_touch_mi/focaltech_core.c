@@ -1596,87 +1596,103 @@ static int fts_get_dt_coords(struct device *dev, char *name, struct fts_ts_platf
 *****************************************************************************/
 static int fts_parse_dt(struct device *dev, struct fts_ts_platform_data *pdata)
 {
-	int ret = 0;
+	int ret;
 	struct device_node *np = dev->of_node;
 	u32 temp_val;
 
 	FTS_FUNC_ENTER();
 
 	ret = fts_get_dt_coords(dev, "focaltech,display-coords", pdata);
-	if (ret < 0)
-		FTS_ERROR("Unable to get display-coords");
+	if (ret < 0) {
+		FTS_ERROR("Unable to get display-coords: %d", ret);
+		return ret;
+	}
 
 	ret = of_property_read_u32(np, "focaltech,timeout-read-reg", &pdata->timeout_read_reg);
-	if (ret)
-		FTS_ERROR("timeout-read_reg limit undefined!");
+	if (ret) {
+		FTS_ERROR("timeout-read_reg limit undefined: %d", ret);
+		return ret;
+	}
 
 	/* key */
 	pdata->have_key = of_property_read_bool(np, "focaltech,have-key");
 	if (pdata->have_key) {
 		ret = of_property_read_u32(np, "focaltech,key-number", &pdata->key_number);
 		if (ret)
-			FTS_ERROR("Key number undefined!");
+			return ret;
+
+		if (pdata->key_number > FTS_MAX_KEYS)
+			pdata->key_number = FTS_MAX_KEYS;
 
 		ret = of_property_read_u32_array(np, "focaltech,keys", pdata->keys, pdata->key_number);
 		if (ret)
-			FTS_ERROR("Keys undefined!");
-		else if (pdata->key_number > FTS_MAX_KEYS)
-			pdata->key_number = FTS_MAX_KEYS;
+			return ret;
 
 		ret = of_property_read_u32(np, "focaltech,key-y-coord", &pdata->key_y_coord);
 		if (ret)
-			FTS_ERROR("Key Y Coord undefined!");
+			return ret;
 
 		ret = of_property_read_u32_array(np, "focaltech,key-x-coords", pdata->key_x_coords, pdata->key_number);
 		if (ret)
-			FTS_ERROR("Key X Coords undefined!");
+			return ret;
 
 		FTS_INFO("VK(%d): (%d, %d, %d), [%d, %d, %d][%d]",
-			 pdata->key_number, pdata->keys[0], pdata->keys[1], pdata->keys[2], pdata->key_x_coords[0],
-			 pdata->key_x_coords[1], pdata->key_x_coords[2], pdata->key_y_coord);
+			 pdata->key_number, pdata->keys[0], pdata->keys[1], pdata->keys[2],
+			 pdata->key_x_coords[0], pdata->key_x_coords[1],
+			 pdata->key_x_coords[2], pdata->key_y_coord);
 	}
 
-	/* reset, irq gpio info */
-	pdata->reset_gpio = of_get_named_gpio_flags(np, "focaltech,reset-gpio", 0, &pdata->reset_gpio_flags);
-	if (pdata->reset_gpio < 0)
-		FTS_ERROR("Unable to get reset_gpio");
+	/* Reset and IRQ GPIOs are mandatory for the Beryllium board. */
+	pdata->reset_gpio = of_get_named_gpio_flags(np, "focaltech,reset-gpio", 0,
+						    &pdata->reset_gpio_flags);
+	if (!gpio_is_valid(pdata->reset_gpio)) {
+		FTS_ERROR("Invalid reset_gpio: %d", pdata->reset_gpio);
+		return pdata->reset_gpio < 0 ? pdata->reset_gpio : -EINVAL;
+	}
 
-	pdata->irq_gpio = of_get_named_gpio_flags(np, "focaltech,irq-gpio", 0, &pdata->irq_gpio_flags);
-	if (pdata->irq_gpio < 0)
-		FTS_ERROR("Unable to get irq_gpio");
+	pdata->irq_gpio = of_get_named_gpio_flags(np, "focaltech,irq-gpio", 0,
+						  &pdata->irq_gpio_flags);
+	if (!gpio_is_valid(pdata->irq_gpio)) {
+		FTS_ERROR("Invalid irq_gpio: %d", pdata->irq_gpio);
+		return pdata->irq_gpio < 0 ? pdata->irq_gpio : -EINVAL;
+	}
 
 	ret = of_property_read_u32(np, "focaltech,max-touch-number", &temp_val);
-	if (0 == ret) {
-		if (temp_val < 2)
-			pdata->max_touch_number = 2;
-		else if (temp_val > FTS_MAX_POINTS_SUPPORT)
-			pdata->max_touch_number = FTS_MAX_POINTS_SUPPORT;
-		else
-			pdata->max_touch_number = temp_val;
-	} else {
-		FTS_ERROR("Unable to get max-touch-number");
+	if (ret) {
+		FTS_ERROR("Unable to get max-touch-number: %d", ret);
+		return ret;
+	}
+	if (temp_val < 2)
+		pdata->max_touch_number = 2;
+	else if (temp_val > FTS_MAX_POINTS_SUPPORT)
 		pdata->max_touch_number = FTS_MAX_POINTS_SUPPORT;
+	else
+		pdata->max_touch_number = temp_val;
+
+	FTS_INFO("max touch number:%d, irq gpio:%d, reset gpio:%d",
+		 pdata->max_touch_number, pdata->irq_gpio, pdata->reset_gpio);
+
+	ret = of_property_read_string(np, "focaltech,project-name", &pdata->project_name);
+	if (ret) {
+		FTS_ERROR("Unable to get project name: %d", ret);
+		return ret;
+	}
+	FTS_INFO("project name:%s", pdata->project_name);
+
+	ret = of_property_read_u32(np, "focaltech,lockdown-info-addr", &pdata->lockdown_info_addr);
+	if (ret) {
+		FTS_ERROR("Unable to get lockdown-info-addr: %d", ret);
+		return ret;
 	}
 
-	FTS_INFO("max touch number:%d, irq gpio:%d, reset gpio:%d", pdata->max_touch_number, pdata->irq_gpio,
-		 pdata->reset_gpio);
-	ret = of_property_read_string(np, "focaltech,project-name", &pdata->project_name);
-	if (!ret)
-		FTS_ERROR("Unable to get project name");
-	else {
-		FTS_INFO("project name:%s\n", pdata->project_name);
-	}
-	ret = of_property_read_u32(np, "focaltech,lockdown-info-addr", &pdata->lockdown_info_addr);
-	if (!ret)
-		FTS_ERROR("Unable to get lockdown-info-addr");
+	/* Optional factory self-test threshold. */
 	ret = of_property_read_u32(np, "focaltech,open-min", &pdata->open_min);
 	if (ret)
-		FTS_ERROR("selftest open min undefined!");
+		FTS_INFO("selftest open-min is not defined; using default");
 
 	pdata->reset_when_resume = of_property_read_bool(np, "focaltech,reset-when-resume");
 	pdata->check_display_name = of_property_read_bool(np, "focaltech,check-display-name");
 	pdata->cutoff_power = of_property_read_bool(np, "focaltech,cutoff-power");
-
 
 	FTS_FUNC_EXIT();
 	return 0;
@@ -2032,8 +2048,10 @@ static int fts_ts_probe(struct i2c_client *client, const struct i2c_device_id *i
 			return -ENOMEM;
 		}
 		ret = fts_parse_dt(&client->dev, pdata);
-		if (ret)
-			FTS_ERROR("[DTS]DT parsing failed");
+		if (ret) {
+			FTS_ERROR("[DTS]DT parsing failed: %d", ret);
+			return ret;
+		}
 	} else {
 		pdata = client->dev.platform_data;
 	}
