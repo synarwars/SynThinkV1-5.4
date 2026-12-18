@@ -95,3 +95,17 @@ Reference: https://github.com/umrsrn1318/akedore-neo (Linux 5.4.302 for berylliu
 - This removes system LZ4 selection ambiguity without deleting or modifying runner packages.
 - The kernel's in-tree `lib/lz4` remains separate from the host `lz4` executable used by build scripts. It was deliberately not replaced or deleted; kernel compression/decompression code must remain version-compatible with the kernel source.
 - Change committed as `bd6a8a36be611d37425aec47e8844a9e680c2c66`. CI validation is pending; host LZ4 version/path must be confirmed in the next completed run.
+
+
+## Verified Clang/LZ4 build and display candidate — 2026-12-18
+
+- CI run #14, commit `bd6a8a36be611d37425aec47e8844a9e680c2c66`, completed successfully.
+- CI log confirms the selected compiler is `ZyC clang version 15.0.7`; no system/legacy Clang fallback is used.
+- CI built upstream host LZ4 tag `v1.11.1`, installed it under the isolated runner temporary prefix, and logged `lz4 v1.11.1`. PATH assertion selected that exact executable before kernel build.
+- The host LZ4 command/library and the kernel's in-tree `lib/lz4` are separate components. The kernel's in-tree LZ4 implementation remains from this Linux 5.4 source tree; replacing it with userspace LZ4 source is not an API-compatible drop-in and is not performed.
+- The CI compile log shows kernel build steps compiling `crypto/lz4.o`, `lib/lz4/lz4_compress.o`, `lib/lz4/lz4_decompress.o`, and `lib/decompress_unlz4.o`; kernel image `Image.gz-dtb` was produced. ZIP integrity and beryllium installer checks passed.
+- CI artifact: `SynThinkV1-beryllium-build`; recovery package inside is `SynThinkV1-OC805.zip`; package SHA-256 `612b13f7033f181d1bd68e295e95c500e6452e2016e92cd5c4791fb12dbfd847`.
+- The defconfig contained `CONFIG_LTO_CLANG_THIN=y`, but Linux 5.4.302's Kconfig does not define that symbol. The supported Linux 5.4 equivalent is `CONFIG_THINLTO=y`, alongside `CONFIG_LTO=y` and `CONFIG_LTO_CLANG=y`. Removed the unsupported symbol rather than leaving a silently ignored 5.15-style option.
+- Updated CI checks to assert the actual supported ThinLTO symbol and verify the generated config reports Clang 15.0.7. Removed the fixed `JOBS=4` override so `compile.sh` defaults to `-j$(nproc --all)`.
+- Display: the DSI overlay contains the four clock resources compared with Akedore reference and was included in this successful compile. This is a compiled display candidate only, not proof that the POCO F1 panel black-screen issue is fixed. Device boot/panel test is still required.
+- Touchscreen, DT2W, severe stutter and other hardware behavior remain unverified on-device. Do not mark fixed without device logs and testing.
