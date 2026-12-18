@@ -50,14 +50,17 @@ jobs:
           echo "Resolved clang: $CLANG_BIN"
           "$CLANG_BIN" --version
 
-      - name: Build host LZ4 1.11.1
+      - name: Build isolated host LZ4 1.11.1
         run: |
           curl -fL --retry 5 https://github.com/lz4/lz4/archive/refs/tags/v1.11.1.tar.gz -o "$RUNNER_TEMP/lz4.tar.gz"
-          mkdir -p "$RUNNER_TEMP/lz4-src"
+          mkdir -p "$RUNNER_TEMP/lz4-src" "$RUNNER_TEMP/lz4"
           tar -xzf "$RUNNER_TEMP/lz4.tar.gz" --strip-components=1 -C "$RUNNER_TEMP/lz4-src"
           make -C "$RUNNER_TEMP/lz4-src" -j"$(nproc)"
-          sudo make -C "$RUNNER_TEMP/lz4-src" install
-          lz4 --version
+          make -C "$RUNNER_TEMP/lz4-src" install PREFIX="$RUNNER_TEMP/lz4"
+          echo "$RUNNER_TEMP/lz4/bin" >> "$GITHUB_PATH"
+          test "$( "$RUNNER_TEMP/lz4/bin/lz4" --version | head -n 1 )" != ""
+          "$RUNNER_TEMP/lz4/bin/lz4" --version
+          echo "LZ4_BIN=$RUNNER_TEMP/lz4/bin/lz4" >> "$GITHUB_ENV"
 
       - name: Prepare AnyKernel3 installer
         run: |
@@ -72,7 +75,9 @@ jobs:
           SYNTHINK_TOOLCHAIN: clang
           JOBS: 4
         run: |
-          export PATH="$CLANG_DIR/bin:$PATH"
+          export PATH="$RUNNER_TEMP/lz4/bin:$CLANG_DIR/bin:$PATH"
+          test "$(command -v lz4)" = "$RUNNER_TEMP/lz4/bin/lz4"
+          lz4 --version
           clang --version
           make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 vendor/synthink_defconfig
           grep -E '^CONFIG_LTO(=|_)' out/.config
