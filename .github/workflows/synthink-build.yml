@@ -69,7 +69,7 @@ jobs:
           grep -E '^CONFIG_LTO(=|_)' out/.config
           grep -qx 'CONFIG_LTO=y' out/.config
           grep -qx 'CONFIG_LTO_CLANG=y' out/.config
-          grep -qx 'CONFIG_LTO_CLANG_THIN=y' out/.config
+          grep -qx 'CONFIG_THINLTO=y' out/.config
           ./compile.sh --dirty
 
       - name: Verify flashable ZIP
