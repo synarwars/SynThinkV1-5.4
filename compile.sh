@@ -94,8 +94,8 @@ setup_toolchain() {
     fi
 
     export ARCH SUBARCH
-    export KBUILD_BUILD_USER="${KBUILD_BUILD_USER:-xMikkkaa}"
-    export KBUILD_BUILD_HOST="${KBUILD_BUILD_HOST:-Sunny}"
+    export KBUILD_BUILD_USER="${KBUILD_BUILD_USER:-synarwars}"
+    export KBUILD_BUILD_HOST="${KBUILD_BUILD_HOST:-SynThinkV1}"
 }
 
 # ---------------------------------------------------------------------------
@@ -426,10 +426,10 @@ Actions:
   (no action)   Clean (unless --dirty), defconfig, build, and zip one variant
   --dirty       Skip the automatic clean for a default build
   --clean       Remove out/ and exit
-  --defconfig   Generate vendor/hydra_defconfig only
+  --defconfig   Generate vendor/synthink_defconfig only
   --build       Build Image.gz-dtb only
   --zip         Package the built Image.gz-dtb into AnyKernel3 zip only
-  --regen       Write out/.config back to arch/arm64/configs/vendor/hydra_defconfig
+  --regen       Write out/.config back to arch/arm64/configs/vendor/synthink_defconfig
   --restore     Restore the tracked build-time source files
   --release     Run the 12-build release matrix (SE/NSE/Dynamic x 805/820/835/844)
   --help        Show this help
@@ -495,15 +495,10 @@ done
 
 print_banner() {
     printf '\n\033[1;36m'
-    cat <<'BANNER'
-  ____              _______ __    _       __
- / ___| _   _ _ __ |_   _| |__ (_)_ __ | | __
- \___ \| | | | '_ \  | | | '_ \| | '_ \| |/ /
-  ___) | |_| | | | | | | | | | | | | | |   <
- |____/ \__, |_| |_| |_| |_| |_|_|_| |_|_|\_\\
-        |___/             SynThink
-BANNER
-    printf '\033[0m\033[1;37m                 by @synarwars\033[0m\n\n'
+    # Single SynThink wordmark; lamp is positioned as the i-dot accent.
+    printf '     💡\n'
+    printf '  SynThink\n'
+    printf '\033[0m\033[1;37m by @synarwars\033[0m\n\n'
 }
 print_banner
 if $RUN_RELEASE; then
