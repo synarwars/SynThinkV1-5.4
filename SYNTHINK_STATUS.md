@@ -8,7 +8,7 @@ Baseline: `6730a4b90cacd2f48ca1a10ec56b0d754b4f6404` (known-booting POCO F1 base
 - Device config renamed to `arch/arm64/configs/vendor/synthink_defconfig`; build scripts default to this config.
 - Build banner is emitted once by `compile.sh`: SynThink wordmark, lamp accent, and `by @synarwars`.
 - Build metadata defaults to `synarwars` / `SynThinkV1`.
-- ThinLTO configuration is requested and checked by CI: `CONFIG_LTO=y`, `CONFIG_LTO_CLANG=y`, `CONFIG_THINLTO=y`. The tree's generated config also carries `CONFIG_LTO_CLANG_THIN=y`.
+- ThinLTO configuration is requested and checked by CI using the Linux 5.4 symbols: `CONFIG_LTO=y`, `CONFIG_LTO_CLANG=y`, `CONFIG_THINLTO=y`. `CONFIG_LTO_CLANG_THIN` is not a valid symbol in this tree and must not be treated as enabled.
 - GitHub Actions workflow installs ZyC Clang `15.0.7-20260801`, builds host LZ4 `v1.11.1`, compiles arm64 with `LLVM=1 LLVM_IAS=1`, and packages AnyKernel3 for POCO F1 / beryllium.
 - Device installer checks `beryllium` / `PocoF1`, targets the A-only boot partition `/dev/block/bootdevice/by-name/boot`, and disables slot-device handling.
 - FocalTech firmware includes and FT8719 Pramboot were restored from matching public beryllium source references; firmware bytes were not fabricated.
@@ -109,3 +109,42 @@ Reference: https://github.com/umrsrn1318/akedore-neo (Linux 5.4.302 for berylliu
 - Updated CI checks to assert the actual supported ThinLTO symbol and verify the generated config reports Clang 15.0.7. Removed the fixed `JOBS=4` override so `compile.sh` defaults to `-j$(nproc --all)`.
 - Display: the DSI overlay contains the four clock resources compared with Akedore reference and was included in this successful compile. This is a compiled display candidate only, not proof that the POCO F1 panel black-screen issue is fixed. Device boot/panel test is still required.
 - Touchscreen, DT2W, severe stutter and other hardware behavior remain unverified on-device. Do not mark fixed without device logs and testing.
+
+
+## Full bring-up audit checkpoint — 2026-12-18
+
+### Current repository head and CI
+- Audited head: `1bcd3404c1561f13bd4c05bf0de798a0a60710ac`.
+- Current workflow run: [#17](https://github.com/synarwars/SynThinkV1-5.4/actions/runs/50341881798), still in progress at this checkpoint.
+- Workflow setup completed successfully for ZyC Clang 15.0.7, isolated host LZ4 1.11.1, and AnyKernel3 checkout. Kernel compile, ZIP verification, and artifact upload were not yet complete.
+- This is build-pipeline evidence only. The device-reported black screen after the POCO logo remains an open boot regression.
+
+### Subsystem audit matrix
+
+| Area | Current source/config evidence | Required acceptance gate |
+|---|---|---|
+| Display / DSI / panel | Xiaomi DSI overlay contains the four clock resources ported from the Akedore comparison. Tianma and EBBG panel DTS files exist. | Preserve known-good panel timings and lifecycle; validate early DSI clocks, regulators, reset, panel-on sequence, backlight and first frame on device. |
+| Qualcomm display stack | Defconfig enables `CONFIG_DRM=y`, `CONFIG_DRM_MIPI_DSI=y`, and vendor KGSL, while generic `CONFIG_DRM_MSM` is disabled. This alone does not establish a fault because this tree may use Qualcomm techpack display; resolve the actual Kconfig/Makefile dependency chain before changing symbols. | Confirm the SDM845 vendor SDE/MDSS display objects are selected and linked, and verify required DTS clocks/IRQs/regulators. |
+| GPU | `CONFIG_QCOM_KGSL=y`, A630 legacy SQE enabled. | Confirm KGSL probe, firmware/SQE load, IOMMU, devfreq and userspace GPU initialization after Android reaches userspace. |
+| NVT + FTS | Both `CONFIG_TOUCHSCREEN_NT36XXX_MI845=y` and `CONFIG_TOUCHSCREEN_FTS_MI=y`; both DTS child nodes are present on SE14 and share GPIO 31/32. | Keep both driver implementations available. Resolve actual controller identity and binding behavior without silently dropping either driver; test I2C probe, IRQ, reset, regulators, firmware, input registration, DT2W and suspend/resume. |
+| NVT wake | Source audit previously found unconditional NVT `enable_irq_wake()` and no matching disable in resume; gesture command path also needs to honor the configured gesture state. | Patch only after reviewing the complete suspend/resume locking and IRQ-enable state machine; test repeated suspend/resume and wake cycles. |
+| FTS | FTS MI driver and FT8719/FT5452 upgrade handlers plus firmware assets are present. | Verify actual chip ID and firmware selection; test touch reports, IRQ polarity, reset timing, gesture mode and wake cycles. |
+| LZ4 | CI builds isolated userspace LZ4 1.11.1; kernel uses its own in-tree `lib/lz4`. Kernel defconfig enables `CONFIG_LZ4_COMPRESS`, `CONFIG_LZ4_DECOMPRESS`, `CONFIG_DECOMPRESS_LZ4` and `CONFIG_CRYPTO_LZ4`. | Do not replace kernel APIs with userspace LZ4. Audit kernel call sites, stack use and deprecated API use; validate ZRAM and decompression paths with kernel-side tests and device workload. |
+| Clang / ThinLTO | CI installs ZyC Clang 15.0.7; script fails closed on missing/wrong version. Workflow asserts `CONFIG_LTO=y`, `CONFIG_LTO_CLANG=y`, `CONFIG_THINLTO=y` and compiler version metadata. | Require full clean build and inspect linker/build warnings; compare boot behavior with a known-good non-LTO or baseline build only as a controlled diagnostic, not by guessing. |
+| CPU / scheduler / stutter | Default governor is schedutil; earlier input-boost behavior was made opt-in. | Profile CPUFreq/WALT, input boost, IRQ load, KGSL/devfreq, memory reclaim, ZRAM, I/O and thermal throttling after boot. |
+| Recovery installer | AnyKernel3 package checks beryllium/PocoF1 and A-only boot partition. | Verify ZIP integrity, exact target block, backup/restore behavior and package hash. Never label flashable as boot-verified. |
+
+### Explicit no-regression rules
+1. Do not change known-good display timings or replace the panel lifecycle wholesale without a source-level dependency review and evidence.
+2. Do not disable NVT or FTS merely to obtain a passing build. Both source drivers remain part of the required deliverable.
+3. Do not treat host LZ4 success as proof of kernel ZRAM/LZ4 runtime correctness.
+4. Do not treat Clang/ThinLTO compile success, a valid ZIP, or a POCO boot logo as successful Android boot.
+5. Keep the last known bootable recovery image available. A new package remains a test candidate until the device reaches homescreen and passes touch/display/suspend checks.
+
+### Next engineering sequence
+1. Finish and inspect CI #17 logs, kernel warnings, generated config and artifact hash.
+2. Trace the exact Qualcomm vendor display Kconfig/Makefile path and compare it against the known-bootable SynThink-5.4 reference before changing display symbols.
+3. Audit early boot and panel power sequencing while preserving the current panel timing tables.
+4. Review NVT and FTS complete probe/PM/IRQ paths and shared-resource behavior; implement fixes as isolated commits.
+5. Audit in-tree LZ4 API/stack usage and run kernel-side compression/decompression tests; separately validate ZRAM.
+6. After each source batch, build, inspect the ZIP and record SHA-256. Hardware acceptance remains mandatory for boot, display, NVT, FTS, DT2W and performance.
