@@ -2,8 +2,8 @@
 # ============================================================================
 #  SynThinkV1 Kernel Build Script for Xiaomi Poco F1 (beryllium)
 #  Kernel: Linux 5.4.302 (arm64 / SDM845)
-#  Toolchain: Neutron Clang
-#  Author: xMikkkaa
+#  Toolchain: ZyC Clang 15.0.7
+#  Author: @synarwars
 # ============================================================================
 
 set -euo pipefail
@@ -16,7 +16,7 @@ SELF="${SYNTHINK_SELF:-$KERNEL_DIR/compile.sh}"
 # ---------------------------------------------------------------------------
 ARCH="${ARCH:-arm64}"
 SUBARCH="${SUBARCH:-arm64}"
-DEFCONFIG="${SYNTHINK_DEFCONFIG:-${SYNTHINK_DEFCONFIG:-vendor/synthink_defconfig}}"
+DEFCONFIG="${SYNTHINK_DEFCONFIG:-vendor/synthink_defconfig}"
 KERNEL_IMAGE="Image.gz-dtb"
 OUT_DIR="$KERNEL_DIR/out"
 ZIP_DIR="$OUT_DIR/zip"
@@ -438,7 +438,7 @@ Kernel naming (edit KERNEL_NAME in this script to bump the version):
   default       SynThinkV1-OC805
   --nse         SynThinkV1-NSE-OC805
   --dynamic     SynThinkV1-Dynamic-OC805
-  --no-audio    Hydra-Kernel-Disable-Audio-OC805 (manual only, not in --release)
+  --no-audio    SynThinkV1-Disable-Audio-OC805 (manual only, not in --release)
   localversion  uses the base name only, e.g. 5.4.302-SynThinkV1
 
 Variants:
@@ -448,11 +448,11 @@ Variants:
   --no-audio                       disable techpack audio configs
 
 Toolchain overrides:
-  HYDRA_TOOLCHAIN=gcc       use the ARM GNU GCC toolchain (or use ./gcompile.sh)
+  SYNTHINK_TOOLCHAIN=gcc       use the ARM GNU GCC toolchain (or use ./gcompile.sh)
   --clang-dir=PATH          clang toolchain root (expects PATH/bin/clang)
   --tc-dir=PATH             GCC aarch64 root
   --tc32-dir=PATH           GCC arm32 root
-  HYDRA_NAME_SUFFIX=...     extra suffix appended to the zip name only
+  SYNTHINK_NAME_SUFFIX=...     extra suffix appended to the zip name only
 EOF
 }
 
@@ -492,6 +492,20 @@ done
 # ---------------------------------------------------------------------------
 #  Main
 # ---------------------------------------------------------------------------
+
+print_banner() {
+    printf '\n\033[1;36m'
+    cat <<'BANNER'
+  ____              _______ __    _       __
+ / ___| _   _ _ __ |_   _| |__ (_)_ __ | | __
+ \___ \| | | | '_ \  | | | '_ \| | '_ \| |/ /
+  ___) | |_| | | | | | | | | | | | | | |   <
+ |____/ \__, |_| |_| |_| |_| |_|_|_| |_|_|\_\\
+        |___/             SynThink
+BANNER
+    printf '\033[0m\033[1;37m                 by @synarwars\033[0m\n\n'
+}
+print_banner
 if $RUN_RELEASE; then
     run_release_builds
     exit 0
