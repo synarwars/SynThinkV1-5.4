@@ -160,7 +160,7 @@ static int fts_pram_ecc_cal_xor(struct i2c_client *client)
 
 static int fts_pram_ecc_cal(struct i2c_client *client, u32 saddr, u32 len)
 {
-	if ((NULL == fwupgrade) && (NULL == fwupgrade->func)) {
+	if ((NULL == fwupgrade) || (NULL == fwupgrade->func)) {
 		FTS_ERROR("fwupgrade/func is null");
 		return -EINVAL;
 	}
@@ -191,7 +191,7 @@ static int fts_pram_write_buf(struct i2c_client *client, u8 *buf, u32 len)
 	int ecc_in_host = 0;
 
 	FTS_INFO("write pramboot to pram");
-	if ((NULL == fwupgrade) && (NULL == fwupgrade->func)) {
+	if ((NULL == fwupgrade) || (NULL == fwupgrade->func)) {
 		FTS_ERROR("fwupgrade/func is null");
 		return -EINVAL;
 	}
