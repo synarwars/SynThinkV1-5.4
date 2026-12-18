@@ -192,3 +192,13 @@ Reference: https://github.com/umrsrn1318/akedore-neo (Linux 5.4.302 for berylliu
 - NVT suspend enables IRQ wake only when not already enabled and records success; resume disables IRQ wake only when the driver successfully enabled it, including the firmware-reprobe resume path.
 - This removes the known unpaired/unconditional `enable_irq_wake()` call. It is a source-level correction; DT2W still requires on-device suspend/wake validation on the actual NVT panel.
 - FTS panel selection, FTS input registration, display black-screen/bootanimation, and stuttering are not claimed fixed by this change.
+
+
+## Device regression report #25 — 2026-12-18
+
+- Device owner reports bootanimation is still absent; display remains black for a prolonged period even though Android eventually reaches the home-screen path.
+- Normal boot only reaches the home screen after entering Safe Mode with Volume+; this is not an acceptable boot result and may indicate a userspace/service interaction in addition to the display bring-up problem.
+- NVT and FTS DT2W remain nonfunctional; FTS touch input is completely unresponsive.
+- Severe stuttering remains present.
+- These symptoms are not marked fixed by the NVT IRQ-wake source correction. The next change must be driven by runtime evidence identifying the active panel/controller and the failing display/touch probe path. Do not enable both touch controllers to contend for the same reset/IRQ GPIOs as a substitute for controller detection.
+- Bootanimation is Android userspace behavior; the kernel package alone cannot restore a missing `bootanimation.zip` or repair a bootanimation service. The persistent black display still requires early DSI/SDE/panel/backlight logs to determine whether the kernel display path is failing.
