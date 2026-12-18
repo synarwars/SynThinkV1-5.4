@@ -283,7 +283,7 @@
 	status = "ok";
 	/* Novatek device tree node */
 	novatek@62 {
-		compatible = "novatek,NVT-ts";
+		compatible = "novatek,NVT-ts_mi845";
 		reg = <0x62>;
 		status = "ok";
 
@@ -367,8 +367,7 @@
 	<&pm8998_vadc ADC5_AMUX_THM2_100K_PU>,
 	<&pm8998_vadc ADC5_AMUX_THM3_100K_PU>,
 	<&pm8998_vadc ADC5_AMUX_THM4_100K_PU>,
-	<&pm8998_vadc ADC5_AMUX_THM5_100K_PU>,
-	<&pm8998_vadc ADC5_GPIO1_100K_PU>; // beryllium-backlight
+	<&pm8998_vadc ADC5_AMUX_THM5_100K_PU>; // beryllium-backlight
 
 	backlight_therm {
 		label = "backlight_therm";
