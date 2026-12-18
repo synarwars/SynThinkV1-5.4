@@ -2214,6 +2214,11 @@ static int32_t nvt_ts_resume(struct device *dev)
 		return 0;
 	}
 
+#if WAKEUP_GESTURE
+	/* Balance the wake reference acquired when entering gesture mode. */
+	disable_irq_wake(ts->client->irq);
+#endif
+
 	mutex_lock(&ts->lock);
 
 	NVT_LOG("start\n");
