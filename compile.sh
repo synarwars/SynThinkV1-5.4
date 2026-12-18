@@ -1,3 +1,4 @@
+# BakaSU CI trigger: keep build workflow synchronized with kernel root integration.
 #!/usr/bin/env bash
 # ============================================================================
 #  SynThinkV1 Kernel Build Script for Xiaomi Poco F1 (beryllium)
