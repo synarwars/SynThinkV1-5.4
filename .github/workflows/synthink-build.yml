@@ -174,8 +174,7 @@ jobs:
             out/zip/*.zip
             out/zip/SHA256SUMS.txt
             out/build.log
-            out/build-nvt.log
-            out/build-fts.log
+            out/build-${{ matrix.touch_variant }}.log
             out/warning.log
           if-no-files-found: warn
           retention-days: 14
