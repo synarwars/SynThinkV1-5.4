@@ -624,14 +624,11 @@ static inline bool elv_support_iosched(struct request_queue *q)
 }
 
 /*
- * For single queue devices, default to using mq-deadline. If we have multiple
- * queues or mq-deadline is not available, default to "none".
+ * Beryllium STRESS profile: prefer mq-deadline on every schedulable queue.
+ * Fall back to "none" only when mq-deadline is unavailable.
  */
 static struct elevator_type *elevator_get_default(struct request_queue *q)
 {
-	if (q->nr_hw_queues != 1)
-		return NULL;
-
 	return elevator_get(q, "mq-deadline", false);
 }
 
