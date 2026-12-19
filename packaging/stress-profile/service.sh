@@ -40,6 +40,16 @@ apply_cpu_governor() {
         write_node "$policy/down_rate_limit_us" 10000
     done
 
+    # WALT RTG tasks (top-app) request the BIG policy's actual maximum.
+    big_policy=/sys/devices/system/cpu/cpufreq/policy4
+    if [ -r "$big_policy/cpuinfo_max_freq" ]; then
+        top_app_max=$(cat "$big_policy/cpuinfo_max_freq" 2>/dev/null)
+        case "$top_app_max" in
+            ''|*[!0-9]*) ;;
+            *) write_node "$big_policy/schedutil/rtg_boost_freq" "$top_app_max" ;;
+        esac
+    fi
+
     boost=/sys/devices/system/cpu/cpu_boost
     write_node "$boost/input_boost_ms" 80
     write_node "$boost/input_boost_freq" "0:1612800 1:1612800 2:1612800 3:1612800 4:1766400 5:1766400 6:1766400 7:1766400"
@@ -90,9 +100,12 @@ apply_screen_floor() {
 apply_gpu() {
     gpu=/sys/class/kgsl/kgsl-3d0
     [ -d "$gpu" ] || return
-    write_node "$gpu/max_pwrlevel" 2
-    # min_pwrlevel=7 is the KGSL suspend/idle sentinel in this DTS. The
-    # driver initializes it to 7; its sysfs setter clamps user values to 6.
+    # Beryllium 4.9 active range: level 0 is maximum, level 6 is
+    # the lowest active level; level 7 is the zero-frequency idle sentinel.
+    write_node "$gpu/max_pwrlevel" 0
+    write_node "$gpu/min_pwrlevel" 6
+    write_node "$gpu/bus_split" 0
+    write_node "$gpu/devfreq/governor" msm-adreno-tz
     write_node "$gpu/idle_timeout" 58
     if [ -w "$gpu/adrenoboost" ]; then
         write_node "$gpu/adrenoboost" 1
@@ -100,7 +113,7 @@ apply_gpu() {
 }
 
 apply_memory() {
-    write_node /proc/sys/vm/swappiness 60
+    write_node /proc/sys/vm/swappiness 8
 }
 
 apply_io() {
@@ -113,8 +126,6 @@ apply_io() {
                 *" mq-deadline "*) write_node "$scheduler" mq-deadline ;;
             esac
         fi
-        write_node "$queue/iosched/read_expire" 50
-        write_node "$queue/iosched/write_expire" 200
     done
 }
 

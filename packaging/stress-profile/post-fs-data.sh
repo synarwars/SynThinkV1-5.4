@@ -6,9 +6,9 @@ log() {
     echo "[post-fs-data] $*" >> "$LOG"
 }
 
-# Keep the requested VM policy explicit. Kernel default is also 60.
+# Keep the tested Beryllium VM policy explicit (swappiness 8).
 if [ -w /proc/sys/vm/swappiness ]; then
-    echo 60 > /proc/sys/vm/swappiness 2>/dev/null && log "vm.swappiness=60"
+    echo 8 > /proc/sys/vm/swappiness 2>/dev/null && log "vm.swappiness=8"
 fi
 
 # The kernel's zram default compressor is LZ4. Only attempt a sysfs write
