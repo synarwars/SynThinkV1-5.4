@@ -6,7 +6,6 @@ on:
     branches: [main]
     paths:
       - 'arch/arm64/configs/vendor/synthink_defconfig'
-      - 'arch/arm64/configs/vendor/beryllium-stress.config'
       - 'compile.sh'
       - 'packaging/beryllium-anykernel.sh'
       - 'gcompile.sh'
@@ -114,24 +113,19 @@ jobs:
           test "$(command -v lz4)" = "$RUNNER_TEMP/lz4/bin/lz4"
           lz4 --version
           clang --version
-          make O=out-stress-nvt ARCH=arm64 LLVM=1 LLVM_IAS=1 vendor/synthink_defconfig
-          grep -qx 'CONFIG_KSU=y' out-stress-nvt/.config
-          grep -qx 'CONFIG_KSU_MANUAL_HOOK=y' out-stress-nvt/.config
-          ! grep -q '^CONFIG_KSU_TRACEPOINT_HOOK=y' out-stress-nvt/.config
-          grep -qx 'CONFIG_KSU_MANUAL_HOOK_AUTO_SETUID_HOOK=y' out-stress-nvt/.config
-          grep -qx 'CONFIG_KSU_MANUAL_HOOK_AUTO_INITRC_HOOK=y' out-stress-nvt/.config
-          grep -qx 'CONFIG_KSU_MANUAL_HOOK_AUTO_INPUT_HOOK=y' out-stress-nvt/.config
-          grep -qx 'CONFIG_TOUCHSCREEN_NT36XXX_MI845=y' out-stress-nvt/.config
-          grep -qx 'CONFIG_TOUCHSCREEN_FTS_MI=y' out-stress-nvt/.config
-          grep -qx 'CONFIG_SCHED_WALT=y' out-stress-nvt/.config
-          grep -qx 'CONFIG_CPU_FREQ_GOV_SCHEDUTIL=y' out-stress-nvt/.config
-          ! grep -qx 'CONFIG_ZRAM_WRITEBACK=y' out-stress-nvt/.config
-          grep -qx 'CONFIG_QCOM_KGSL_IDLE_TIMEOUT=58' out-stress-nvt/.config
-          grep -qx 'CONFIG_MQ_IOSCHED_DEADLINE=y' out-stress-nvt/.config
-          grep -qx 'CONFIG_DRM_MSM=y' out-stress-nvt/.config
-          grep -qx 'CONFIG_DRM_MSM_DSI=y' out-stress-nvt/.config
-          grep -qx 'CONFIG_DRM_MSM_DSI_PLL=y' out-stress-nvt/.config
-          grep -qx 'CONFIG_DRM_MSM_DSI_10NM_PHY=y' out-stress-nvt/.config
+          make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 vendor/synthink_defconfig
+          grep -qx 'CONFIG_KSU=y' out/.config
+          grep -qx 'CONFIG_KSU_MANUAL_HOOK=y' out/.config
+          ! grep -q '^CONFIG_KSU_TRACEPOINT_HOOK=y' out/.config
+          grep -qx 'CONFIG_KSU_MANUAL_HOOK_AUTO_SETUID_HOOK=y' out/.config
+          grep -qx 'CONFIG_KSU_MANUAL_HOOK_AUTO_INITRC_HOOK=y' out/.config
+          grep -qx 'CONFIG_KSU_MANUAL_HOOK_AUTO_INPUT_HOOK=y' out/.config
+          grep -qx 'CONFIG_TOUCHSCREEN_NT36XXX_MI845=y' out/.config
+          grep -qx 'CONFIG_TOUCHSCREEN_FTS_MI=y' out/.config
+          grep -qx 'CONFIG_DRM_MSM=y' out/.config
+          grep -qx 'CONFIG_DRM_MSM_DSI=y' out/.config
+          grep -qx 'CONFIG_DRM_MSM_DSI_PLL=y' out/.config
+          grep -qx 'CONFIG_DRM_MSM_DSI_10NM_PHY=y' out/.config
           grep -q 'compatible = "novatek,NVT-ts_mi845";' arch/arm64/boot/dts/xiaomi/beryllium/beryllium-p0.dtsi
           grep -q 'compatible = "focaltech,focal";' arch/arm64/boot/dts/xiaomi/beryllium/beryllium-p0.dtsi
           grep -q 'pinctrl-names = "pmx_ts_active", "pmx_ts_suspend", "pmx_ts_release";' arch/arm64/boot/dts/xiaomi/beryllium/beryllium-p0.dtsi
@@ -139,33 +133,24 @@ jobs:
           grep -q 'beryllium_ts_release: beryllium_ts_release' arch/arm64/boot/dts/xiaomi/beryllium/beryllium-p0-pinctrl.dtsi
           grep -q -- '--touch-nvt' compile.sh
           grep -q -- '--touch-fts' compile.sh
-          grep -qx 'CONFIG_LTO_NONE=y' out-stress-nvt/.config
-          ! grep -q '^CONFIG_LTO=y' out-stress-nvt/.config
-          ! grep -q '^CONFIG_LTO_CLANG=y' out-stress-nvt/.config
-          ! grep -q '^CONFIG_THINLTO=y' out-stress-nvt/.config
-          grep -qx 'CONFIG_CLANG_VERSION=150007' out-stress-nvt/.config
-          grep -q '^CONFIG_CC_VERSION_TEXT="ZyC clang version 15\.0\.7' out-stress-nvt/.config
-          SYNTHINK_OUT_DIR=out-stress-nvt SYNTHINK_CONFIG_FRAGMENT=arch/arm64/configs/vendor/beryllium-stress.config SYNTHINK_NAME_SUFFIX=-STRESS ./compile.sh --touch-nvt --dirty
-          grep -qx 'CONFIG_ZRAM_WRITEBACK=y' out-stress-nvt/.config
-          grep -q -- '-- BakaSU version name:' out-stress-nvt/build.log
-          cp out-stress-nvt/build.log out-stress-nvt/build-nvt.log
-          make O=out-stress-fts ARCH=arm64 LLVM=1 LLVM_IAS=1 vendor/synthink_defconfig
-          grep -qx 'CONFIG_KSU=y' out-stress-fts/.config
-          grep -qx 'CONFIG_KSU_MANUAL_HOOK=y' out-stress-fts/.config
-          grep -qx 'CONFIG_TOUCHSCREEN_NT36XXX_MI845=y' out-stress-fts/.config
-          grep -qx 'CONFIG_TOUCHSCREEN_FTS_MI=y' out-stress-fts/.config
-          SYNTHINK_OUT_DIR=out-stress-fts SYNTHINK_CONFIG_FRAGMENT=arch/arm64/configs/vendor/beryllium-stress.config SYNTHINK_NAME_SUFFIX=-STRESS ./compile.sh --touch-fts --dirty
-          grep -qx 'CONFIG_ZRAM_WRITEBACK=y' out-stress-fts/.config
-          grep -q -- '-- BakaSU version name:' out-stress-fts/build.log
-          cp out-stress-fts/build.log out-stress-fts/build-fts.log
-          test -s out-stress-nvt/drivers/kernelsu/built-in.a
-          test -s out-stress-fts/drivers/kernelsu/built-in.a
+          grep -qx 'CONFIG_LTO_NONE=y' out/.config
+          ! grep -q '^CONFIG_LTO=y' out/.config
+          ! grep -q '^CONFIG_LTO_CLANG=y' out/.config
+          ! grep -q '^CONFIG_THINLTO=y' out/.config
+          grep -qx 'CONFIG_CLANG_VERSION=150007' out/.config
+          grep -q '^CONFIG_CC_VERSION_TEXT="ZyC clang version 15\.0\.7' out/.config
+          ./compile.sh --touch-nvt --dirty
+          grep -q -- '-- BakaSU version name:' out/build.log
+          cp out/build.log out/build-nvt.log
+          ./compile.sh --touch-fts --dirty
+          cp out/build.log out/build-fts.log
+          test -s out/drivers/kernelsu/built-in.a
 
       - name: Verify flashable ZIP
         run: |
           set -e
           for TOUCH in NVT FTS; do
-            ZIP_FILE="out-stress-${TOUCH,,}/zip/SynThinkV1-${TOUCH}-STRESS-OC805.zip"
+            ZIP_FILE="out/zip/SynThinkV1-${TOUCH}-OC805.zip"
             test -s "$ZIP_FILE"
             unzip -t "$ZIP_FILE"
             unzip -p "$ZIP_FILE" anykernel.sh | grep -qx "kernel.string=SynThinkV1-${TOUCH} by @synarwars"
@@ -173,20 +158,19 @@ jobs:
             unzip -p "$ZIP_FILE" anykernel.sh | grep -qx "BLOCK=/dev/block/bootdevice/by-name/boot;"
             unzip -p "$ZIP_FILE" anykernel.sh | grep -qx "IS_SLOT_DEVICE=0;"
           done
-          sha256sum out-stress-nvt/zip/SynThinkV1-NVT-STRESS-OC805.zip out-stress-fts/zip/SynThinkV1-FTS-STRESS-OC805.zip | tee out-stress-nvt/zip/SHA256SUMS.txt
+          sha256sum out/zip/SynThinkV1-{NVT,FTS}-OC805.zip | tee out/zip/SHA256SUMS.txt
 
       - name: Upload recovery ZIP and build logs
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: SynThinkV1-beryllium-STRESS
+          name: SynThinkV1-beryllium-build
           path: |
-            out-stress-nvt/zip/*.zip
-            out-stress-fts/zip/*.zip
-            out-stress-nvt/zip/SHA256SUMS.txt
-            out-stress-nvt/build.log
-            out-stress-nvt/build-nvt.log
-            out-stress-fts/build-fts.log
-            out-stress-nvt/warning.log
+            out/zip/*.zip
+            out/zip/SHA256SUMS.txt
+            out/build.log
+            out/build-nvt.log
+            out/build-fts.log
+            out/warning.log
           if-no-files-found: warn
           retention-days: 14
