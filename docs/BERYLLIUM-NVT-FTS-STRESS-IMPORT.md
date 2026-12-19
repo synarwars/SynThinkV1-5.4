@@ -87,3 +87,31 @@ These are actual changes present in the STRESS branch, not claims of completed d
 ## Acceptance gate
 
 A category is complete only after the resolved `.config`, built kernel/DTB, and device runtime values are verified. NVT and FTS must each build and boot separately. Compare boot stability, touch, DT2W, frame-time/stuttering, thermal behavior, battery and I/O against the accepted baseline. No STRESS ZIP is accepted merely because the workflow starts.
+
+
+## Implemented port commits and remaining gaps (latest audit)
+
+The following commits are present on this branch as separate, reviewable changes:
+
+- `e318ed5468fbfc7ffd7a2f425618fb3de0a67960` — schedutil up/down rate limits: 1,000 µs / 10,000 µs.
+- `e8f6548cb9b7e34445d239b242046cb5ab0a18c6` — input boost duration 80 ms and per-cluster input floors: CPUs 0-3 at 1,612,800 kHz; CPUs 4-7 at 1,766,400 kHz.
+- `587d3d44690a12e4cb8f4e14ff0ce90d40b85dcc` — isolated config fragment for WALT/schedutil, KGSL, ZRAM, thermal, SDM845 bandwidth governors and mq-deadline.
+- `9b51bf6958b55868348c85233d711aaf865d618a` — ZRAM default compressor set to LZ4.
+- `ab0640da4dccb3600afcc4459bde265cd01a0511` — ZRAM writeback enabled in the STRESS defconfig.
+- `5bcac89c147b1dbbde634ddff2d6f92bf52e6bde` — mq-deadline expiry set to 50 ms read / 200 ms write.
+- `c6deb24549140d3ad7d2e8a1200476c67a064e65` — KGSL idle timeout 58 and thermal default alignment.
+- `1ec5bfab07179c272181c4dd55b9888b09fa85c2` — baseline workflow restored byte-for-byte from `main`.
+
+### Exact current implementation boundary
+
+- CPU & Scheduler: schedutil ramp timings and input boost values above are in source. Wake-specific boost (120 ms and the requested per-cluster wake frequencies), screen-on 1,209.6 MHz floor/release, and explicit top-app/system_server/background placement are not yet implemented.
+- GPU: target DTS initial power level is 4 and KGSL idle timeout is 58 ms. The existing eight-level Adreno table remains intact. Max active level 2, lowest active level 7, and Adrenoboost level 1 have not yet been implemented as a verified runtime policy.
+- Memory: LZ4 default and ZRAM writeback support are enabled. Runtime backing-device setup and swappiness 60 are not yet implemented/verified.
+- Thermal: the STRESS fragment enables the target's supported thermal governors, TSENS, CPU/devfreq thermal and Qualcomm thermal features. No source thermal-trip table has been wholesale replaced; target beryllium thermal DTS remains the safety source.
+- I/O: mq-deadline source now uses 50/200 ms expiry; the STRESS fragment selects `CONFIG_MQ_IOSCHED_DEADLINE=y`.
+
+### Build state
+
+The retained workflow is `.github/workflows/synthink-stress-build.yml`, with NVT and FTS as separate matrix jobs, `out-stress`, a separate concurrency group, and cancellation disabled. The obsolete duplicate workflow was removed. The regular `.github/workflows/synthink-build.yml` currently matches `main` byte-for-byte.
+
+The latest recorded STRESS push runs (including run #13) ended as failures with zero jobs reported by the Actions jobs endpoint. Therefore those attempts did not produce compiler logs or ZIP artifacts; they are not valid build results. Workflow dispatch/build execution must be made operational and verified before publishing artifacts.
