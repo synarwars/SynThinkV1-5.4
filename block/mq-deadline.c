@@ -28,8 +28,8 @@
  * See Documentation/block/deadline-iosched.rst
  */
 /* Beryllium stress profile: deadline expiry values in milliseconds. */
-static const int read_expire = (HZ * 50) / 1000;
-static const int write_expire = (HZ * 200) / 1000;
+static const int read_expire = (HZ * 50 + 999) / 1000;
+static const int write_expire = (HZ * 200 + 999) / 1000;
 static const int writes_starved = 2;    /* max times reads can starve a write */
 static const int fifo_batch = 16;       /* # of sequential requests treated as one
 				     by the above parameters. For throughput. */
