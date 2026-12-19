@@ -8,7 +8,7 @@
 - Reference tree commit: `db60078771fec9b58792bcab49c4429d0d58d64f`
 - Device: POCO F1 / beryllium / Snapdragon 845
 - Outputs: separate NVT and FTS STRESS ZIP artifacts.
-- Build output: `out-stress`; separate concurrency group; `cancel-in-progress: false`.
+- Build output: `out-stress`; a separate concurrency group scoped to this STRESS branch cancels only superseded STRESS runs; the baseline `main` workflow is in a different group and is unaffected.
 - The accepted `main` branch and baseline boot/display/touch/DT2W changes are not modified by this branch.
 
 ## Source audit
