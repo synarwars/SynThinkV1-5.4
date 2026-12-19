@@ -118,8 +118,14 @@ apply_cpuset() {
     write_node /dev/cpuset/system-background/cpus 0-3
 
     if command -v taskset >/dev/null 2>&1; then
+        # Pin every existing system_server thread; new threads inherit the
+        # affinity of their creator, and the loop catches later framework threads.
         for pid in $(pidof system_server 2>/dev/null); do
-            taskset -p 0xf0 "$pid" >/dev/null 2>&1
+            for task in /proc/"$pid"/task/*; do
+                [ -d "$task" ] || continue
+                tid=${task##*/}
+                taskset -p 0xf0 "$tid" >/dev/null 2>&1
+            done
         done
     fi
 }
