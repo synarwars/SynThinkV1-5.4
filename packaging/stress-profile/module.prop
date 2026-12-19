@@ -1,0 +1,6 @@
+id=synthink-stress-profile
+name=SynThinkV1 Beryllium STRESS Runtime Profile
+version=1.0
+versionCode=1
+author=@synarwars
+description=Experimental CPU, GPU, memory and I/O tuning for separate NVT/FTS STRESS builds.
