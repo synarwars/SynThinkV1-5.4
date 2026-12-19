@@ -1,0 +1,105 @@
+name: SynThinkV1 Beryllium NVT-FTS STRESS
+on:
+  workflow_dispatch:
+  push:
+    branches: [experiment/beryllium-nvt-fts-stress]
+    paths:
+      - 'arch/arm64/configs/vendor/**'
+      - 'compile.sh'
+      - 'drivers/cpufreq/**'
+      - 'kernel/sched/**'
+      - 'drivers/gpu/**'
+      - 'drivers/block/zram/**'
+      - 'mm/**'
+      - 'drivers/thermal/**'
+      - 'arch/arm64/boot/dts/qcom/**'
+      - 'block/**'
+      - 'drivers/scsi/ufs/**'
+      - '.github/workflows/synthink-stress-build.yml'
+concurrency:
+  group: synthink-beryllium-stress-${{ github.ref }}
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  build:
+    name: Build ${{ matrix.touch }} STRESS
+    runs-on: ubuntu-22.04
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      matrix:
+        touch: [NVT, FTS]
+    env:
+      ARCH: arm64
+      SUBARCH: arm64
+      SYNTHINK_DEFCONFIG: vendor/synthink_defconfig
+      SYNTHINK_TOOLCHAIN: clang
+      SYNTHINK_OUT_DIR: out-stress
+      SYNTHINK_NAME_SUFFIX: -STRESS
+    steps:
+      - name: Checkout experimental branch
+        uses: actions/checkout@v4
+        with:
+          ref: experiment/beryllium-nvt-fts-stress
+          fetch-depth: 0
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bc bison build-essential flex git libssl-dev libelf-dev python3 python-is-python3 zip unzip cpio rsync dwarves device-tree-compiler binutils-aarch64-linux-gnu binutils-arm-linux-gnueabi
+      - name: Install ZyC Clang 15.0.7
+        run: |
+          mkdir -p "$RUNNER_TEMP/zyc-clang"
+          curl -fL --retry 5 https://github.com/ZyCromerZ/Clang/releases/download/15.0.7-20260801-release/Clang-15.0.7-20260801.tar.gz -o "$RUNNER_TEMP/zyc-clang.tar.gz"
+          tar -xzf "$RUNNER_TEMP/zyc-clang.tar.gz" -C "$RUNNER_TEMP/zyc-clang"
+          CLANG_BIN="$(find "$RUNNER_TEMP/zyc-clang" -path '*/bin/clang' -print -quit)"
+          test -n "$CLANG_BIN"
+          echo "CLANG_DIR=$(dirname "$(dirname "$CLANG_BIN")")" >> "$GITHUB_ENV"
+          echo "$(dirname "$CLANG_BIN")" >> "$GITHUB_PATH"
+          "$CLANG_BIN" --version
+      - name: Install isolated LZ4
+        run: |
+          curl -fL --retry 5 https://github.com/lz4/lz4/archive/refs/tags/v1.11.1.tar.gz -o "$RUNNER_TEMP/lz4.tar.gz"
+          mkdir -p "$RUNNER_TEMP/lz4-src" "$RUNNER_TEMP/lz4"
+          tar -xzf "$RUNNER_TEMP/lz4.tar.gz" --strip-components=1 -C "$RUNNER_TEMP/lz4-src"
+          make -C "$RUNNER_TEMP/lz4-src" -j"$(nproc)"
+          make -C "$RUNNER_TEMP/lz4-src" install PREFIX="$RUNNER_TEMP/lz4"
+          echo "$RUNNER_TEMP/lz4/bin" >> "$GITHUB_PATH"
+      - name: Prepare AnyKernel3
+        run: |
+          git clone --depth=1 https://github.com/osm0sis/AnyKernel3.git tools/AnyKernel3
+          test -f tools/AnyKernel3/anykernel.sh
+      - name: Verify experimental configuration
+        run: |
+          test "$SYNTHINK_OUT_DIR" = out-stress
+          grep -q '^CONFIG_SCHED_WALT=y$' arch/arm64/configs/vendor/synthink_defconfig
+          grep -q '^CONFIG_CPU_FREQ_GOV_SCHEDUTIL=y$' arch/arm64/configs/vendor/synthink_defconfig
+          grep -q '^CONFIG_ZRAM=y$' arch/arm64/configs/vendor/synthink_defconfig
+          grep -q '^CONFIG_QCOM_KGSL_IDLE_TIMEOUT=58$' arch/arm64/configs/vendor/synthink_defconfig
+          test -f arch/arm64/configs/vendor/xiaomi/beryllium.config
+          test -f arch/arm64/configs/vendor/xiaomi/sdm845-common.config
+      - name: Build isolated NVT or FTS package
+        run: |
+          set -e
+          if [ "${{ matrix.touch }}" = "NVT" ]; then
+            ./compile.sh --touch-nvt
+            ZIP_FILE="out-stress/zip/SynThinkV1-NVT-STRESS-OC805.zip"
+          else
+            ./compile.sh --touch-fts
+            ZIP_FILE="out-stress/zip/SynThinkV1-FTS-STRESS-OC805.zip"
+          fi
+          test -s "$ZIP_FILE"
+          unzip -t "$ZIP_FILE"
+          sha256sum "$ZIP_FILE" | tee "out-stress/zip/SHA256SUMS-${{ matrix.touch }}.txt"
+      - name: Upload STRESS artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: SynThinkV1-${{ matrix.touch }}-STRESS
+          path: |
+            out-stress/zip/*.zip
+            out-stress/zip/SHA256SUMS-*.txt
+            out-stress/build.log
+            out-stress/warning.log
+          if-no-files-found: warn
+          retention-days: 14
