@@ -72,7 +72,7 @@ extern void Boot_Update_Firmware(struct work_struct *work);
 static int nvt_drm_notifier_callback(struct notifier_block *self, unsigned long event, void *data);
 #endif
 
-#if 0 // TODO: add doubleclick
+#if defined(CONFIG_DRM_PANEL) && defined(CONFIG_MACH_XIAOMI_SDM845)
 extern void dsi_panel_doubleclick_enable(bool on);
 #endif
 
@@ -2303,7 +2303,7 @@ static int nvt_drm_notifier_callback(struct notifier_block *self, unsigned long 
 #if WAKEUP_GESTURE
 			if (ts->gesture_enabled) {
 				nvt_enable_reg(ts, true);
-#if 0
+#if defined(CONFIG_DRM_PANEL) && defined(CONFIG_MACH_XIAOMI_SDM845)
 				dsi_panel_doubleclick_enable(true);
 #endif
 			}
@@ -2315,7 +2315,7 @@ static int nvt_drm_notifier_callback(struct notifier_block *self, unsigned long 
 			NVT_LOG("event=%lu, *blank=%d\n", event, *blank);
 #if WAKEUP_GESTURE
 			if (ts->gesture_enabled) {
-#if 0
+#if defined(CONFIG_DRM_PANEL) && defined(CONFIG_MACH_XIAOMI_SDM845)
 				dsi_panel_doubleclick_enable(false);
 #endif
 				nvt_enable_reg(ts, false);
