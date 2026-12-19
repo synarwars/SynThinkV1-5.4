@@ -103,6 +103,7 @@
 #  define LZ4_STATIC_LINKING_ONLY
 #endif
 #include "lz4.h"
+#include "lz4armv8/lz4accel.h"
 #include <linux/module.h>
 #include <linux/string.h>
 
@@ -2203,7 +2204,7 @@ LZ4_copyExtDictMatch(BYTE* op, const BYTE* match, size_t length,
  *  in order to remove useless branches during compilation optimization.
  */
 LZ4_FORCE_INLINE int
-LZ4_decompress_generic(
+LZ4_decompress_generic_ext(
                  const char* const src,
                  char* const dst,
                  int srcSize,
@@ -2213,16 +2214,18 @@ LZ4_decompress_generic(
                  dict_directive dict,                 /* noDict, withPrefix64k, usingExtDict */
                  const BYTE* const lowPrefix,  /* always <= dst, == dst when no prefix */
                  const BYTE* const dictStart,  /* only if dict==usingExtDict */
-                 const size_t dictSize         /* note : = 0 if noDict */
+                 const size_t dictSize,        /* note : = 0 if noDict */
+                 const BYTE* const ipStart,
+                 BYTE* const opStart
                  )
 {
     if ((src == NULL) || (outputSize < 0)) { return -1; }
 
-    {   const BYTE* ip = (const BYTE*) src;
-        const BYTE* const iend = ip + srcSize;
+    {   const BYTE* ip = ipStart ? ipStart : (const BYTE*) src;
+        const BYTE* const iend = (const BYTE*)src + srcSize;
 
-        BYTE* op = (BYTE*) dst;
-        BYTE* const oend = op + outputSize;
+        BYTE* op = opStart ? opStart : (BYTE*) dst;
+        BYTE* const oend = (BYTE*)dst + outputSize;
 
         const BYTE* const dictEnd = (dictStart == NULL) ? NULL : dictStart + dictSize;
 
@@ -2556,11 +2559,32 @@ LZ4_decompress_generic(
 }
 
 
+/* Preserve the upstream decoder interface for all existing call sites. */
+#define LZ4_decompress_generic(...) LZ4_decompress_generic_ext(__VA_ARGS__, NULL, NULL)
+
 /*===== Instantiate the API decoding functions. =====*/
 
 LZ4_FORCE_O2
 int LZ4_decompress_safe(const char* source, char* dest, int compressedSize, int maxDecompressedSize)
 {
+#ifdef __ARCH_HAS_LZ4_ACCELERATOR
+    if (compressedSize > LZ4_FAST_MARGIN &&
+        maxDecompressedSize > LZ4_FAST_MARGIN &&
+        lz4_decompress_accel_enable() &&
+        ((uptrval)dest >= (uptrval)source + compressedSize ||
+         (uptrval)source >= (uptrval)dest + maxDecompressedSize)) {
+        uint8_t *dstPtr = (uint8_t *)dest;
+        const uint8_t *srcPtr = (const uint8_t *)source;
+        if (lz4_decompress_asm(&dstPtr, (uint8_t *)dest,
+                               (uint8_t *)dest + maxDecompressedSize - LZ4_FAST_MARGIN,
+                               &srcPtr, (const uint8_t *)source + compressedSize - LZ4_FAST_MARGIN,
+                               false))
+            return -1;
+        return LZ4_decompress_generic_ext(source, dest, compressedSize,
+                    maxDecompressedSize, decode_full_block, noDict,
+                    (BYTE *)dest, NULL, 0, srcPtr, dstPtr);
+    }
+#endif
     return LZ4_decompress_generic(source, dest, compressedSize, maxDecompressedSize,
                                   decode_full_block, noDict,
                                   (BYTE*)dest, NULL, 0);
@@ -2570,6 +2594,23 @@ LZ4_FORCE_O2
 int LZ4_decompress_safe_partial(const char* src, char* dst, int compressedSize, int targetOutputSize, int dstCapacity)
 {
     dstCapacity = MIN(targetOutputSize, dstCapacity);
+#ifdef __ARCH_HAS_LZ4_ACCELERATOR
+    if (compressedSize > LZ4_FAST_MARGIN &&
+        dstCapacity > LZ4_FAST_MARGIN &&
+        lz4_decompress_accel_enable() &&
+        ((uptrval)dst >= (uptrval)src + compressedSize ||
+         (uptrval)src >= (uptrval)dst + dstCapacity)) {
+        uint8_t *dstPtr = (uint8_t *)dst;
+        const uint8_t *srcPtr = (const uint8_t *)src;
+        if (lz4_decompress_asm(&dstPtr, (uint8_t *)dst,
+                               (uint8_t *)dst + dstCapacity - LZ4_FAST_MARGIN,
+                               &srcPtr, (const uint8_t *)src + compressedSize - LZ4_FAST_MARGIN,
+                               false))
+            return -1;
+        return LZ4_decompress_generic_ext(src, dst, compressedSize, dstCapacity,
+                    partial_decode, noDict, (BYTE *)dst, NULL, 0, srcPtr, dstPtr);
+    }
+#endif
     return LZ4_decompress_generic(src, dst, compressedSize, dstCapacity,
                                   partial_decode,
                                   noDict, (BYTE*)dst, NULL, 0);
