@@ -6,5 +6,10 @@ ccflags-y += -O2 -DLZ4_FREESTANDING=1 -DLZ4_FAST_DEC_LOOP=1 \
 obj-y += lz4.o
 obj-$(CONFIG_LZ4HC_COMPRESS) += lz4hc_compress.o
 
-# ARM64 NEON LZ4 decompression backend (runtime-gated by may_use_simd()).
-obj-$(CONFIG_ARM64) += $(addprefix lz4armv8/, lz4accel.o lz4armv8.o)
+# ARM64 NEON LZ4 decompression backend. Both conditions are required:
+# lz4accel.c references the NEON entry points only when kernel NEON is enabled.
+ifeq ($(CONFIG_ARM64),y)
+ifeq ($(CONFIG_KERNEL_MODE_NEON),y)
+obj-y += $(addprefix lz4armv8/, lz4accel.o lz4armv8.o)
+endif
+endif
