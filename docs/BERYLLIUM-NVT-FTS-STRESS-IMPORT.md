@@ -31,7 +31,7 @@ Reference facts:
 - Input boost is enabled at initialization; previously the defaults were populated but the event handler remained disabled until a sysfs write.
 - Post-resume wake boost is implemented for 120 ms: LITTLE CPUs 0–3 = 1612800 kHz; BIG CPUs 4–7 = 2016000 kHz. The boost uses PM_POST_SUSPEND and combines with input floors through the existing freq-QoS request.
 - WALT and schedutil were already enabled in the target configuration.
-- `packaging/stress-profile/service.sh` applies a 1209600 kHz screen-on minimum (clamped to each policy maximum), saves/restores the original minimum when the display turns off, sets top-app to CPUs 4–7, background/system-background to CPUs 0–3, and attempts `system_server` affinity to CPUs 4–7.
+- `packaging/stress-profile/service.sh` applies a 1209600 kHz screen-on minimum only while the policy maximum permits it. If thermal/policy caps fall below that floor, it restores the saved minimum so the floor cannot override thermal throttling. It restores the original minimum when the display turns off, sets top-app to CPUs 4–7, background/system-background to CPUs 0–3, and attempts `system_server` affinity to CPUs 4–7.
 - These runtime controls are implemented in the bundled root module but still need device-side confirmation. Screen-state detection, cpuset paths and `taskset` availability depend on the active Android userspace.
 - Target 5.4 does not provide the V1.4.9 schedtune symbols/implementation under the same names; the cpuset/taskset mapping above is the target-native experiment, not a claim that schedtune itself is active.
 
@@ -40,7 +40,7 @@ Reference facts:
 - `arch/arm64/boot/dts/qcom/sdm845-gpu.dtsi` sets `qcom,initial-pwrlevel = <4>` (commit `5166ba428f`).
 - KGSL bounds are set to `max_pwrlevel=2` and `min_pwrlevel=7`; wakeup maximum follows the max bound (commit `98fce900bfe2`). The target table's level 7 is the zero-frequency idle state.
 - The target KGSL implementation is retained; V1.4.9 KGSL source is not copied over a different 5.4 API.
-- The runtime module writes AdrenoBoost level 1 only if an `adrenoboost` sysfs node exists. Neither the V1.4.9 KGSL source nor the target 5.4 KGSL tree exposes a confirmed implementation, so this remains unsupported unless that node is present at runtime.
+- The runtime module writes AdrenoBoost level 1 only if an `adrenoboost` sysfs node exists. Neither V1.4.9 nor target 5.4 KGSL exposes a confirmed implementation, so this remains unsupported unless that node is present at runtime.
 
 ### Memory
 - `drivers/block/zram/zram_drv.c`: default compressor changed to `lz4`; target already enables `CONFIG_CRYPTO_LZ4=y`.
@@ -93,6 +93,8 @@ Reference facts:
 - `2193820c696b6ed5606c8081987bfb08f2f32573` — install the isolated STRESS runtime module from AnyKernel.
 - `c595b780ef31a46fb614c6baadb4561e36a50708` — bundle runtime module in the NVT/FTS ZIPs.
 - `256a207261df5a65b7350a9583f907022d4eac3a` — trigger the STRESS workflow when packaging changes.
+- `f1f68481a016df3666451f41bf2d685385ba8219` — preserve thermal caps and KGSL idle sentinel in runtime application.
+- `2b2832b099f03297d7366ff469e863cfeacf103d` — validate mq-deadline source path and shell syntax in CI.
 
 ## Validation status
 
