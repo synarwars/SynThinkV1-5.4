@@ -1387,13 +1387,13 @@ _resume:
                     lowLimit = (const BYTE*)source;   /* required for match length counter */
             }
             LZ4_putIndexOnHash(currentOffset, h, cctx->hashTable, tableType);
-            assert(matchIndex < current);
+            assert(matchIndex < currentOffset);
             if ( ((dictIssue==dictSmall) ? (matchIndex >= prefixIdxLimit) : 1)
               && (((tableType==byU16) && (LZ4_DISTANCE_MAX == LZ4_DISTANCE_ABSOLUTE_MAX)) ? 1 : (matchIndex+LZ4_DISTANCE_MAX >= currentOffset))
               && (LZ4_read32(match) == LZ4_read32(ip)) ) {
                 token=op++;
                 *token=0;
-                if (maybe_extMem) offset = current - matchIndex;
+                if (maybe_extMem) offset = currentOffset - matchIndex;
                 if (dictDirective == usingExtDict)
                     lowLimit = (matchIndex < startIndex) ? dictionary : (const BYTE*)source;   /* required for match length counter */
                 DEBUGLOG(6, "seq.start:%i, literals=%u, match.start:%i",
