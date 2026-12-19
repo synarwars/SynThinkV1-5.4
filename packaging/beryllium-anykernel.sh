@@ -30,3 +30,16 @@ PATCH_VBMETA_FLAG=auto;
 ui_print "Installing SynThinkV1 for POCO F1 (beryllium)";
 dump_boot;
 write_boot;
+
+# Install the optional root-manager STRESS runtime profile without touching
+# any existing modules. It is isolated under its own module ID.
+STRESS_MODULE="$AKHOME/stress-profile"
+MODULE_DEST="/data/adb/modules/synthink-stress-profile"
+if [ -d "$STRESS_MODULE" ] && [ -d /data/adb/modules ]; then
+    mkdir -p "$MODULE_DEST"
+    cp -af "$STRESS_MODULE/." "$MODULE_DEST/"
+    chmod 0755 "$MODULE_DEST/post-fs-data.sh" "$MODULE_DEST/service.sh" 2>/dev/null
+    ui_print "Installed SynThinkV1 STRESS runtime profile";
+else
+    ui_print "STRESS runtime module not installed: root module path unavailable";
+fi
