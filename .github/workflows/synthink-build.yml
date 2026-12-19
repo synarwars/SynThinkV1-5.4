@@ -6,6 +6,7 @@ on:
     branches: [main]
     paths:
       - 'arch/arm64/configs/vendor/synthink_defconfig'
+      - 'arch/arm64/configs/vendor/beryllium-stress.config'
       - 'compile.sh'
       - 'packaging/beryllium-anykernel.sh'
       - 'gcompile.sh'
