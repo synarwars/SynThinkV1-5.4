@@ -641,8 +641,10 @@ int LZ4_loadDictHC(LZ4_streamHC_t *LZ4_streamHCPtr,
 	if (!LZ4_streamHCPtr || dictSize < 0 ||
 	    (dictSize > 0 && !dictionary))
 		return 0;
-	if (dictSize == 0)
-		dictionary = "";
+	if (dictSize == 0) {
+		LZ4_resetStreamHC(LZ4_streamHCPtr, LZ4HC_DEFAULT_CLEVEL);
+		return 0;
+	}
 	ctxPtr = &LZ4_streamHCPtr->internal_donotuse;
 
 	if (dictSize > 64 * KB) {
@@ -783,7 +785,8 @@ int LZ4_saveDictHC(
 	if (dictSize > prefixSize)
 		dictSize = prefixSize;
 
-	memmove(safeBuffer, streamPtr->end - dictSize, dictSize);
+	if (dictSize)
+		memmove(safeBuffer, streamPtr->end - dictSize, dictSize);
 
 	{
 		U32 const endIndex = (U32)(streamPtr->end - streamPtr->base);
