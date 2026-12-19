@@ -28,14 +28,17 @@ Reference facts:
 - `kernel/sched/cpufreq_schedutil.c`: schedutil up-rate limit = 1000 µs; down-rate limit = 10000 µs (10 ms).
 - `kernel/sched/walt/cpu-boost.c`: default input boost duration = 80 ms.
 - Per-CPU input boost defaults: CPUs 0–3 = 1612800 kHz; CPUs 4–7 = 1766400 kHz. Values are subject to each cpufreq policy's limits.
+- Input boost is enabled at initialization; previously the defaults were populated but the event handler remained disabled until a sysfs write.
+- Post-resume wake boost is implemented for 120 ms: LITTLE CPUs 0–3 = 1612800 kHz; BIG CPUs 4–7 = 2016000 kHz. The boost uses PM_POST_SUSPEND and combines with input floors through the existing freq-QoS request.
 - WALT and schedutil were already enabled in the target configuration.
-- Not yet implemented: separate 120 ms wake boost, screen-on minimum frequency floor/release, and explicit top-app/system_server/background CPU placement. Target 5.4 does not provide the V1.4.9 schedtune symbols/implementation under the same names; do not claim schedtune placement is active.
+- Not yet implemented: screen-on minimum frequency floor/release and explicit top-app/system_server/background CPU placement. Target 5.4 does not provide the V1.4.9 schedtune symbols/implementation under the same names; do not claim schedtune placement is active.
 
 ### GPU
 - Target config has `CONFIG_QCOM_KGSL_IDLE_TIMEOUT=58`; Adreno-TZ is the selected governor.
 - `arch/arm64/boot/dts/qcom/sdm845-gpu.dtsi` sets `qcom,initial-pwrlevel = <4>` (commit `5166ba428f`).
+- KGSL bounds are set to `max_pwrlevel=2` and `min_pwrlevel=7`; wakeup maximum follows the max bound (commit `98fce900bfe2`). The target table's level 7 is the zero-frequency idle state.
 - The target KGSL implementation is retained; V1.4.9 KGSL source is not copied over a different 5.4 API.
-- Not yet implemented/verified: max active power-level bound 2, lowest active power-level bound 7, and Adrenoboost level 1. These require matching SDM845 OPP/DTS and KGSL interfaces.
+- Adrenoboost level 1 is not present in the V1.4.9 KGSL source audit and is not yet implemented in this target.
 
 ### Memory
 - `drivers/block/zram/zram_drv.c`: default compressor changed to `lz4`; target already enables `CONFIG_CRYPTO_LZ4=y`.
@@ -53,6 +56,7 @@ Reference facts:
 ### I/O
 - `block/mq-deadline.c`: read expiry = 50 ms; write expiry = 200 ms.
 - `CONFIG_MQ_IOSCHED_DEADLINE=y` is retained in the target configuration/fragment.
+- The target elevator default now prefers `mq-deadline` on multi-queue devices too, falling back to `none` only if mq-deadline is unavailable (commit `8e84c29392e3`).
 
 ## Build-system repair and safeguards
 
@@ -67,6 +71,11 @@ Reference facts:
 - `e318ed5468fbfc7ffd7a2f425618fb3de0a67960` — schedutil ramp rates.
 - `e8f6548cb9b7e34445d239b242046cb5ab0a18c6` — per-cluster input boost.
 - `9b51bf6958b55868348c85233d711aaf865d618a` — ZRAM LZ4 default.
+- `9b87623da3a1` — enable the configured per-cluster input boost defaults at init.
+- `e5a3492cb4e8` — add 120 ms post-resume wake boost for both clusters.
+- `98fce900bfe2` — enforce KGSL power-level bounds 2–7.
+- `8e84c29392e3` — prefer mq-deadline on multi-queue devices.
+- `b018bfd8dd9f` — force Kbuild to use the isolated `out-stress` output tree.
 - `ab0640da4dccb3600afcc4459bde265cd01a0511` — ZRAM writeback enabled.
 - `5bcac89c147b1dbbde634dd2ff2d6f92bf52e6bde` — initial MQ deadline 50/200 ms port.
 - `bfc6bff38a` — round MQ deadline expiry values up to the requested millisecond duration for the configured HZ.
@@ -81,7 +90,9 @@ Reference facts:
 
 - [x] Isolated NVT/FTS build branch and output directory.
 - [x] Separate NVT and FTS matrix jobs/artifacts.
-- [x] CPU schedutil/input boost, GPU baseline, memory, thermal default and I/O changes recorded.
+- [x] CPU schedutil, input boost and post-resume wake boost changes recorded.
+- [x] GPU initial level and KGSL 2–7 power-level window recorded.
+- [x] Memory, thermal default and MQ-deadline 50/200 ms policy recorded.
 - [x] Broken duplicated build script and malformed workflow repaired.
 - [ ] CI build completed for NVT.
 - [ ] CI build completed for FTS.
