@@ -124,10 +124,10 @@ jobs:
         run: |
           set -e
           if [ "${{ matrix.touch }}" = "NVT" ]; then
-            ./compile.sh --touch-nvt
+            bash ./compile.sh --touch-nvt
             ZIP_FILE="out-stress/zip/SynThinkV1-NVT-STRESS-OC805.zip"
           else
-            ./compile.sh --touch-fts
+            bash ./compile.sh --touch-fts
             ZIP_FILE="out-stress/zip/SynThinkV1-FTS-STRESS-OC805.zip"
           fi
           test -s "$ZIP_FILE"
