@@ -43,6 +43,16 @@ jobs:
         with:
           ref: experiment/beryllium-nvt-fts-stress
           fetch-depth: 0
+      - name: Integrate pinned BakaSU hooks
+        env:
+          BAKASU_COMMIT: 8b98ae9133db451b18069e162fd888742f7d2dd3
+        run: |
+          curl -fL --retry 5 "https://raw.githubusercontent.com/Baka-SU/BakaSU/$BAKASU_COMMIT/kernel/setup.sh" -o "$RUNNER_TEMP/bakasu-setup.sh"
+          bash "$RUNNER_TEMP/bakasu-setup.sh" "$BAKASU_COMMIT"
+          test -L drivers/kernelsu
+          test -f KernelSU/kernel/Makefile
+          grep -Fq 'obj-$(CONFIG_KSU) += kernelsu/' drivers/Makefile
+          grep -Fq 'source "drivers/kernelsu/Kconfig"' drivers/Kconfig
       - name: Install dependencies
         run: |
           sudo apt-get update
