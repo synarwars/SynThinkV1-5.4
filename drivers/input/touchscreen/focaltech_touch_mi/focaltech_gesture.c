@@ -483,6 +483,11 @@ void fts_gesture_recovery(struct i2c_client *client)
 * Output:
 * Return: return 0 if succuss, otherwise return error code
 *****************************************************************************/
+bool fts_gesture_enabled(void)
+{
+	return fts_gesture_data.mode == ENABLE;
+}
+
 int fts_gesture_suspend(struct i2c_client *client)
 {
 	int i;
