@@ -590,8 +590,7 @@ static int LZ4_compress_HC_extStateHC(
 
 	/* Reject invalid caller buffers before touching state or doing pointer math. */
 	if (!state || !src || !dst || srcSize < 0 ||
-	    srcSize > LZ4_MAX_INPUT_SIZE || maxDstSize < 0 ||
-	    maxDstSize > LZ4_compressBound(srcSize))
+	    srcSize > LZ4_MAX_INPUT_SIZE || maxDstSize < 0)
 		return 0;
 	if (srcSize == 0) {
 		if (maxDstSize < 1)
@@ -693,8 +692,7 @@ static int LZ4_compressHC_continue_generic(
 	LZ4HC_CCtx_internal *ctxPtr;
 
 	if (!LZ4_streamHCPtr || !source || !dest || inputSize < 0 ||
-	    inputSize > LZ4_MAX_INPUT_SIZE || maxOutputSize < 0 ||
-	    maxOutputSize > LZ4_compressBound(inputSize))
+	    inputSize > LZ4_MAX_INPUT_SIZE || maxOutputSize < 0)
 		return 0;
 	if (inputSize == 0) {
 		if (maxOutputSize < 1)
