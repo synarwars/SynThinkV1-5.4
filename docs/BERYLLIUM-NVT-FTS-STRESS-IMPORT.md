@@ -1,103 +1,89 @@
 # Beryllium NVT & FTS STRESS — isolated tuning track
 
-## Purpose
+## Scope and isolation
 
-This branch is a separate experimental track for importing and validating the smooth-performance configuration from `synarwars/SynThinkV1-4.9`.
-
-It must not modify or trigger the accepted baseline work on `main` or the DT2W/touch baseline associated with Actions run #60.
-
-## Branch isolation
-
+- Repository: `synarwars/SynThinkV1-5.4`
 - Branch: `experiment/beryllium-nvt-fts-stress`
-- Base: `main` at branch creation.
-- Scope: CPU & Scheduler, GPU, Memory, Thermal, and I/O only.
-- Device: POCO F1 / beryllium / Snapdragon 845.
-- Outputs required: separate NVT and FTS test ZIPs, clearly named STRESS.
-- Do not merge this branch into `main` until the user accepts the test results.
+- Reference: `synarwars/SynThinkV1-4.9/main`, tree `db60078771fec9b58792bcab49c4429d0d58d64f`
+- Device: POCO F1 / beryllium / Snapdragon 845
+- Separate outputs: NVT STRESS and FTS STRESS
+- Dedicated output: `out-stress`
+- Do not merge into `main` until the user accepts the device test.
+- Accepted baseline work (bootanimation, blackscreen, DT2W and panel/touch baseline) is outside this branch's tuning scope and must remain unchanged.
 
-## Required source-import rule
+## Imported / adapted tuning status
 
-Import the actual implementation and configuration from `synarwars/SynThinkV1-4.9`, not a re-creation from parameter descriptions. Preserve the original file paths and relevant commit provenance. Adapt only what is required for the 5.4 target and document each adaptation.
+These are actual changes present in the STRESS branch, not claims of completed device validation.
 
-**Reference repository is accessible and pinned for this audit:** `synarwars/SynThinkV1-4.9/main` at tree/commit `db60078771fec9b58792bcab49c4429d0d58d64f`. Verified reference files include `arch/arm64/configs/beryllium_defconfig`, `drivers/gpu/msm/kgsl_pwrctrl.c`, `drivers/gpu/msm/kgsl_pwrscale.c`, `drivers/thermal/Kconfig`, `drivers/block/zram/Kconfig`, `block/Kconfig.iosched`, and `kernel/sched/cpufreq_schedutil.c`.
+### CPU & Scheduler
 
-## Current port status (2026-12-19)
+- [x] WALT and schedutil are enabled in the target configuration.
+- [x] schedutil ramp-up is set to 1000 us and ramp-down to 10000 us in `kernel/sched/cpufreq_schedutil.c`.
+- [x] Input boost duration is set to 80 ms in `kernel/sched/walt/cpu-boost.c`.
+- [x] Input boost cluster frequencies are set to 1612800 kHz for CPUs 0–3 and 1766400 kHz for CPUs 4–7.
+- [ ] Wake boost duration/frequencies, screen-on CPU floor, screen-off floor release, and task placement (top-app/system_server BIG, background LITTLE) are not yet implemented/verified.
+- Compatibility: V1-4.9 `CONFIG_SCHED_TUNE` / `CONFIG_CGROUP_SCHEDTUNE` and `CONFIG_CPU_BOOST` do not exist under those exact names in the target config. The 5.4 tree uses WALT/UCLAMP and its own boost implementation; no 4.9 scheduler source was copied wholesale.
 
-- Target configuration is `arch/arm64/configs/vendor/synthink_defconfig`, not the V1-4.9 `arch/arm64/configs/beryllium_defconfig`. The 5.4 tree also layers Xiaomi beryllium and SDM845 config fragments.
-- Verified baseline overlap: WALT, schedutil, ZSMALLOC, ZRAM, thermal step-wise/low-limits, CPU/devfreq thermal, TSENS, QTI thermal limits, KGSL, Qualcomm BW/cache/memlat devfreq governors, and UFS are already present in the 5.4 target config.
-- Applied in the isolated branch: KGSL idle timeout changed from 80 to 58 (matches the requested experimental tuning), and `CONFIG_THERMAL_DEFAULT_GOV_USER_SPACE=y` was added to match the reference defconfig's thermal default. These changes are experimental and still require runtime/build validation.
-- Not yet ported: schedutil up/down timing and CPU boost runtime values; task placement/screen-state floors; GPU power-level/Adreno boost runtime policy; swappiness/ZRAM writeback runtime setup; thermal zone/trip/mitigation tables; I/O scheduler selection and expiry values.
-- Important compatibility differences: V1-4.9 has `CONFIG_SCHED_TUNE`, `CONFIG_CGROUP_SCHEDTUNE`, `CONFIG_CPU_BOOST`, and `CONFIG_QCOM_DEVFREQ_DEVBW` entries that are absent by those exact names in the 5.4 defconfig. Do not inject those symbols until the 5.4 Kconfig and implementation equivalents are verified. V1-4.9's `CONFIG_THERMAL_QPNP`, `CONFIG_THERMAL_QPNP_ADC_TM`, `CONFIG_MSM_GPUCC_SDM845`, and `CONFIG_SCSI_UFS_QCOM_ICE` names also do not appear in the target config; the target uses newer/different symbol names for some functions.
-- The KGSL, thermal, scheduler and ZRAM source files are kernel-version-specific. They must be ported as reviewed changes, not replaced wholesale with 4.9 files.
+### GPU
 
-## Commits already made on the isolated branch
+- [x] KGSL and Adreno devfreq governor are enabled in the target.
+- [x] KGSL idle timeout is 58 ms in the target defconfig.
+- [x] SDM845 GPU initial power level is set to index 4 in `arch/arm64/boot/dts/qcom/sdm845-gpu.dtsi`.
+- [ ] Requested max/min power-level limits and AdrenoBoost level 1 are not yet implemented/verified.
+- Compatibility: V1-4.9's GPU DTS default was initial level 5 and idle timeout 64 ms. The STRESS values above follow the separate requested experimental profile (level 4 / 58 ms), not a blind copy of those older defaults. KGSL 4.9 source files were not transplanted over the 5.4 implementation.
 
-- `c6deb24549140d3ad7d2e8a1200476c67a064e65` — align KGSL idle timeout and thermal default.
-- `d124cc27f39dd343dd825a657e6918a19e365c70` — make build output directory configurable through `SYNTHINK_OUT_DIR`.
-- `b73b889e1ea26208aaf8590d746cb1fe35871585` — add separate NVT/FTS STRESS workflow and artifact names.
-- `5f576ff9144a7ac75e650b2aabc7b47f49d30358` — pin BakaSU integration in the STRESS workflow.
+### Memory
 
-The STRESS workflow uses `out-stress`, a distinct concurrency group with cancellation disabled, and a NVT/FTS matrix on separate runners. It does not reuse or cancel the baseline workflow's output directory or concurrency group.
+- [x] ZRAM and ZSMALLOC are enabled.
+- [x] ZRAM writeback Kconfig support is enabled by the STRESS config fragment.
+- [x] ZRAM default compressor is changed to LZ4 in `drivers/block/zram/zram_drv.c`.
+- [ ] Swappiness 60 and runtime backing-device/writeback policy are not yet applied or verified on the device.
+- Note: V1-4.9 defconfig itself enables ZRAM/ZSMALLOC but does not enable `CONFIG_ZRAM_WRITEBACK`; writeback is an explicit STRESS extension, not a copied V1-4.9 default.
 
-## Import checklist
+### Thermal
 
-- [ ] CPU & Scheduler: WALT/schedtune, schedutil tunables, screen-state floor/release, task placement.
-- [ ] GPU: KGSL/Adreno power levels, devfreq, idle timeout, Adreno boost.
-- [ ] Memory: swappiness, ZRAM compressor, zsmalloc, writeback.
-- [ ] Thermal: cooling devices, thermal zones, throttling tables and runtime policy.
-- [ ] I/O: block scheduler and expiry tunables.
-- [ ] Record V1.4.9 source commit and every imported path.
-- [ ] Check API/Kconfig/DT compatibility with this 5.4 tree.
-- [ ] Keep boot/display/touch/DT2W files unchanged.
-- [ ] Build NVT and FTS independently and publish separate STRESS artifacts.
-- [ ] Compare boot, touch, thermal, battery, frame-time and I/O behavior against the accepted baseline.
+- [x] Thermal framework, writable trips, user-space governor, low-limits governor, CPU/devfreq thermal and SDM845 thermal sensor support are enabled through the STRESS fragment/target config.
+- [ ] Full beryllium thermal zone tables, trip points, mitigation tables and runtime policy comparison remain to be audited against the 5.4 DTS.
+- Thermal default governor selection is experimental and must be checked with the active Android thermal service; it is not a claim that the device is protected by a userspace thermal daemon.
 
-## Build isolation requirements
+### I/O
 
-The STRESS workflow must:
-1. Trigger only for `experiment/beryllium-nvt-fts-stress` (plus manual dispatch).
-2. Use a dedicated output directory such as `out-stress`, never the baseline `out`.
-3. Use a distinct concurrency group and artifact names.
-4. Build NVT and FTS as separate variants and retain separate logs/ZIPs.
-5. Never cancel or replace a baseline workflow run.
-6. Run config/source checks before compilation; fail rather than silently dropping unsupported settings.
+- [x] MQ deadline scheduler is enabled through the STRESS config fragment.
+- [x] `block/mq-deadline.c` read expiry is set to 50 ms and write expiry to 200 ms, rounded up to scheduler jiffies.
+- [ ] Runtime scheduler selection on every relevant block device and the actual active values still need device-side verification.
+- The 4.9 legacy deadline scheduler uses different code and defaults; it was not copied over the 5.4 MQ implementation.
+
+## STRESS build workflow
+
+- Workflow: `.github/workflows/synthink-stress-build.yml`
+- Trigger: only this experiment branch (plus manual dispatch).
+- Build matrix: separate NVT and FTS runners.
+- Output: `out-stress`; concurrency cancellation disabled.
+- Config fragment: `arch/arm64/configs/vendor/xiaomi/beryllium-stress.config`, merged by `compile.sh` through `SYNTHINK_CONFIG_FRAGMENT`.
+- Artifacts are named separately for NVT and FTS and include ZIP checksums/logs.
+- The standard baseline workflow is not the STRESS workflow.
+
+## Collision / cleanup audit
+
+- Removed the unused duplicate config fragment at `arch/arm64/configs/vendor/beryllium-stress.config`; the only active STRESS fragment is the Xiaomi beryllium path above.
+- Retained earlier branch changes only where they map to the requested five tuning groups: schedutil, input boost, GPU initial level, ZRAM LZ4/writeback, thermal configuration and MQ-deadline.
+- The branch does contain other historical commits; no bootanimation, display-panel, touchscreen, DT2W or blackscreen source is part of this tuning import. Keep these accepted baseline files out of future tuning commits.
+- A malformed workflow edit was detected during the audit and replaced with a clean workflow definition. The repaired workflow still requires a fresh Actions run to prove both variants compile.
+
+## Commit trail (selected)
+
+- `c6deb24549140d3ad7d2e8a1200476c67a064e65` — KGSL idle timeout / thermal governor config.
+- `e318ed5468fbfc7ffd7a2f425618fb3de0a67960` — schedutil ramp rates.
+- `e8f6548cb9b7e34445d239b242046cb5ab0a18c6` — input boost duration and cluster frequencies.
+- `5166ba428f` — GPU initial power level 4.
+- `ab0640da4d` — ZRAM writeback support.
+- `9b51bf6958` — ZRAM default compressor LZ4.
+- `5bcac89c14` / `bfc6bff38a` — MQ-deadline read/write expiry.
+- `587d3d4469` — consolidated target-compatible STRESS config fragment.
+- `1abe5ac234` — connect the fragment to the isolated matrix workflow.
+- `526a2e131d` — repair the isolated workflow definition.
+- `bb71b9d8e7` — remove duplicate unused STRESS config fragment.
 
 ## Acceptance gate
 
-No change is considered a stuttering fix until repeatable before/after frame-time or equivalent device measurements show improvement without regression in boot, panel, NVT/FTS touch, DT2W, thermal safety, or stability.
-
-
-## Follow-up source audit and isolation cleanup
-
-Pinned source tree: `synarwars/SynThinkV1-4.9/main`, tree SHA `db60078771fec9b58792bcab49c4429d0d58d64f`.
-
-### Verified source facts
-
-- CPU & Scheduler: source defconfig enables WALT, schedtune/cgroup schedtune, schedutil and CPU_BOOST. It does **not** enable `CONFIG_CPU_INPUT_BOOST`; the standalone `drivers/cpufreq/cpu_input_boost.c` implementation exists but is not proven active by that defconfig. Its Kconfig defaults are 100 ms input and 1000 ms wake, with cluster frequencies defaulting to zero.
-- GPU: source includes KGSL power-control/power-scaling code and `sdm845-gpu.dtsi`. Its DTS declares initial power level 5 and idle timeout 64 ms, with the Adreno power-level table defined in that DTS. Do not overwrite the target's 58 ms idle timeout based on this source default.
-- Memory: source defconfig enables ZRAM and ZSMALLOC. The source ZRAM Kconfig supports writeback, but the source defconfig does not enable `CONFIG_ZRAM_WRITEBACK`; enabling it in this STRESS branch is an explicit experiment, not a copied V1-4.9 default.
-- Thermal: source defconfig enables thermal, user-space default thermal governor, step-wise/low-limits governors, CPU/devfreq thermal, TSENS and QTI thermal features.
-- I/O: source tree contains legacy `deadline-iosched.c`; its source defaults are `HZ/2` read expiry and `5*HZ` write expiry. These are not 50/200 ms. The 5.4 target uses `mq-deadline`, so values require a compatible port/configuration, not file replacement.
-- The source tree contains `drivers/cpufreq/cpu_input_boost.c`, `cpu-boost.c`, WALT implementation, KGSL, ZRAM and thermal files. Several target equivalents have changed paths/APIs; wholesale replacement is unsafe and has not been done.
-
-### Isolation corrections made
-
-- Restored `.github/workflows/synthink-build.yml` byte-for-byte from `main` on this branch (commit `7d85627e7f6c570aa45d293b99a6911c9a91c4ea`).
-- Removed the obsolete duplicate `.github/workflows/synthink-stress.yml` (commit `ac506725d7bfcd96caeb38905dcf3ec823b904a1`). The retained matrix workflow is `.github/workflows/synthink-stress-build.yml`; it uses a distinct `out-stress` directory and `cancel-in-progress: false`.
-- Wired `arch/arm64/configs/vendor/xiaomi/beryllium-stress.config` into the retained STRESS workflow (commit `9a62ef8e038394efb0d7f07b208380ef0c624969`), so its ZRAM writeback setting is merged and verified during the isolated build.
-- No NVT/FTS touch, display, bootanimation, blackscreen, or DT2W source was intentionally modified by this tuning import.
-
-### Current status
-
-- [x] Separate NVT/FTS STRESS branch and isolated output directory.
-- [x] Baseline build workflow restored unchanged on the experiment branch.
-- [x] One retained STRESS matrix workflow; obsolete duplicate removed.
-- [x] ZRAM writeback fragment connected to the retained workflow.
-- [ ] CPU & Scheduler runtime settings ported and verified.
-- [ ] GPU runtime policy ported and verified.
-- [ ] Memory runtime settings (including swappiness/compressor/writeback) fully verified.
-- [ ] Thermal tables/runtime policy ported and verified.
-- [ ] mq-deadline runtime expiry and scheduler selection ported and verified.
-- [ ] NVT and FTS builds completed and artifacts checked.
-
-Do not mark a category complete based only on a Kconfig symbol or a DTS default. Each category requires the final resolved `.config`, source/DT changes, and build evidence.
+A category is complete only after the resolved `.config`, built kernel/DTB, and device runtime values are verified. NVT and FTS must each build and boot separately. Compare boot stability, touch, DT2W, frame-time/stuttering, thermal behavior, battery and I/O against the accepted baseline. No STRESS ZIP is accepted merely because the workflow starts.
