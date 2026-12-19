@@ -2921,6 +2921,11 @@ int LZ4_decompress_fast_usingDict(const char* source, char* dest, int originalSi
 *  Obsolete Functions
 ***************************************************/
 /* obsolete compression functions */
+/* These obsolete convenience wrappers allocate a full compression state
+ * (16 KiB) on the kernel stack. The kernel uses the explicit-workspace API,
+ * so do not build the stack-based compatibility entry points here.
+ */
+#ifndef LZ4_FREESTANDING
 int LZ4_compress_limitedOutput(const char* source, char* dest, int inputSize, int maxOutputSize)
 {
     LZ4_stream_t state;
@@ -2933,6 +2938,7 @@ int LZ4_compress(const char* src, char* dest, int srcSize)
     return LZ4_compress_fast_extState(&state, src, dest, srcSize,
                                       LZ4_compressBound(srcSize), 1);
 }
+#endif
 int LZ4_compress_limitedOutput_withState (void* state, const char* src, char* dst, int srcSize, int dstSize)
 {
     return LZ4_compress_fast_extState(state, src, dst, srcSize, dstSize, 1);
