@@ -12,13 +12,9 @@
 
 #define LZ4LIB_VISIBILITY static __maybe_unused
 #define LZ4_PUBLISH_STATIC_FUNCTIONS
-#define LZ4_USER_MEMORY_FUNCTIONS
-#define LZ4_HEAPMODE 1
-#define LZ4HC_HEAPMODE 1
-
-static void *LZ4_malloc(size_t s) { return NULL; }
-static void *LZ4_calloc(size_t n, size_t s) { return NULL; }
-static void LZ4_free(void *p) { }
+#define LZ4_memcpy(dst, src, size) memcpy(dst, src, size)
+#define LZ4_memmove(dst, src, size) memmove(dst, src, size)
+#define LZ4_memset(dst, value, size) memset(dst, value, size)
 
 #ifdef CONFIG_HAVE_EFFICIENT_UNALIGNED_ACCESS
 #define LZ4_FORCE_MEMORY_ACCESS 0
