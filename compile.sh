@@ -402,12 +402,21 @@ generate_defconfig() {
         log_step "Merging isolated config fragment: $fragment"
         "$KERNEL_DIR/scripts/kconfig/merge_config.sh" -m -O "$OUT_DIR" "$OUT_DIR/.config" "$fragment"
         make -C "$KERNEL_DIR" "${MAKE_ARGS[@]}" -j"${JOBS}" olddefconfig
-        if grep -q "^CONFIG_ZRAM_WRITEBACK=y$" "$fragment"; then
-            grep -qx "CONFIG_ZRAM_WRITEBACK=y" "$OUT_DIR/.config" || {
-                log_error "ZRAM writeback was requested but is unavailable in the resolved config"
+        # Fail closed if Kconfig drops any required STRESS foundation.
+        local required
+        for required in \
+            "CONFIG_SCHED_WALT=y" \
+            "CONFIG_CPU_FREQ_GOV_SCHEDUTIL=y" \
+            "CONFIG_CPU_FREQ_DEFAULT_GOV_SCHEDUTIL=y" \
+            "CONFIG_QCOM_KGSL_IDLE_TIMEOUT=58" \
+            "CONFIG_ZRAM_WRITEBACK=y" \
+            "CONFIG_THERMAL_DEFAULT_GOV_USER_SPACE=y" \
+            "CONFIG_MQ_IOSCHED_DEADLINE=y"; do
+            grep -qx "$required" "$OUT_DIR/.config" || {
+                log_error "Required STRESS setting missing after olddefconfig: $required"
                 exit 1
             }
-        fi
+        done
     fi
     log_success "Defconfig generated"
 }
