@@ -26,7 +26,7 @@ on:
       - 'drivers/Kconfig'
       - '.github/workflows/synthink-build.yml'
   pull_request:
-    branches: [main]
+    branches: [experiment/beryllium-nvt-fts-stress]
     paths:
       - 'arch/arm64/configs/vendor/synthink_defconfig'
       - 'arch/arm64/configs/vendor/xiaomi/beryllium-stress.config'
@@ -146,9 +146,10 @@ jobs:
           grep -q '^CONFIG_CC_VERSION_TEXT="ZyC clang version 15\.0\.7' out-stress-nvt/.config
           ./compile.sh --touch-nvt --dirty
           grep -q -- '-- BakaSU version name:' out/build.log
-          cp out/build.log out/build-nvt.log
+          cp out-stress-nvt/build.log out-stress-nvt/build-nvt.log
+          export SYNTHINK_OUT_DIR=out-stress-fts
           ./compile.sh --touch-fts --dirty
-          cp out/build.log out/build-fts.log
+          cp out-stress-fts/build.log out-stress-fts/build-fts.log
           test -s out/drivers/kernelsu/built-in.a
 
       - name: Verify flashable ZIP
