@@ -1588,22 +1588,13 @@ int LZ4_compress_fast_extState_fastReset(void* state, const char* src, char* dst
 }
 
 
-int LZ4_compress_fast(const char* src, char* dest, int srcSize, int dstCapacity, int acceleration)
+int LZ4_compress_fast(const char* src, char* dest, int srcSize,
+                         int dstCapacity, int acceleration, void* wrkmem)
 {
-    int result;
-#if (LZ4_HEAPMODE)
-    LZ4_stream_t* const ctxPtr = (LZ4_stream_t*)ALLOC(sizeof(LZ4_stream_t));   /* malloc-calloc always properly aligned */
-    if (ctxPtr == NULL) return 0;
-#else
-    LZ4_stream_t ctx;
-    LZ4_stream_t* const ctxPtr = &ctx;
-#endif
-    result = LZ4_compress_fast_extState(ctxPtr, src, dest, srcSize, dstCapacity, acceleration);
-
-#if (LZ4_HEAPMODE)
-    FREEMEM(ctxPtr);
-#endif
-    return result;
+    if (wrkmem == NULL)
+        return 0;
+    return LZ4_compress_fast_extState(wrkmem, src, dest, srcSize,
+                                      dstCapacity, acceleration);
 }
 
 
@@ -1621,7 +1612,8 @@ int LZ4_compress_default(const char* src, char* dst, int srcSize, int dstCapacit
 static int LZ4_compress_destSize_extState_internal(LZ4_stream_t* state, const char* src, char* dst, int* srcSizePtr, int targetDstSize, int acceleration)
 {
     void* const s = LZ4_initStream(state, sizeof (*state));
-    assert(s != NULL); (void)s;
+    if (s == NULL)
+        return 0;
     acceleration = LZ4_clampAcceleration(acceleration);
 
     if (targetDstSize >= LZ4_compressBound(*srcSizePtr)) {  /* compression success is guaranteed */
@@ -1643,22 +1635,13 @@ int LZ4_compress_destSize_extState(void* state, const char* src, char* dst, int*
 }
 
 
-int LZ4_compress_destSize(const char* src, char* dst, int* srcSizePtr, int targetDstSize)
+int LZ4_compress_destSize(const char* src, char* dst, int* srcSizePtr,
+                            int targetDstSize, void* wrkmem)
 {
-    int result;
-#if (LZ4_HEAPMODE)
-    LZ4_stream_t* const ctx = (LZ4_stream_t*)ALLOC(sizeof(LZ4_stream_t));   /* malloc-calloc always properly aligned */
-    if (ctx == NULL) return 0;
-#else
-    LZ4_stream_t ctxBody;
-    LZ4_stream_t* const ctx = &ctxBody;
-#endif
-    result = LZ4_compress_destSize_extState_internal(ctx, src, dst, srcSizePtr, targetDstSize, 1);
-
-#if (LZ4_HEAPMODE)
-    FREEMEM(ctx);
-#endif
-    return result;
+    if (wrkmem == NULL)
+        return 0;
+    return LZ4_compress_destSize_extState(wrkmem, src, dst, srcSizePtr,
+                                          targetDstSize, 1);
 }
 
 
@@ -2899,11 +2882,15 @@ int LZ4_decompress_fast_usingDict(const char* source, char* dest, int originalSi
 /* obsolete compression functions */
 int LZ4_compress_limitedOutput(const char* source, char* dest, int inputSize, int maxOutputSize)
 {
-    return LZ4_compress_fast(source, dest, inputSize, maxOutputSize, 1);
+    LZ4_stream_t state;
+    return LZ4_compress_fast_extState(&state, source, dest, inputSize,
+                                      maxOutputSize, 1);
 }
 int LZ4_compress(const char* src, char* dest, int srcSize)
 {
-    return LZ4_compress_fast(src, dest, srcSize, LZ4_compressBound(srcSize), 1);
+    LZ4_stream_t state;
+    return LZ4_compress_fast_extState(&state, src, dest, srcSize,
+                                      LZ4_compressBound(srcSize), 1);
 }
 int LZ4_compress_limitedOutput_withState (void* state, const char* src, char* dst, int srcSize, int dstSize)
 {
