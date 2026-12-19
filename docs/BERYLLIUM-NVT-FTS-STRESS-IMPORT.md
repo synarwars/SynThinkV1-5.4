@@ -19,7 +19,7 @@ It must not modify or trigger the accepted baseline work on `main` or the DT2W/t
 
 Import the actual implementation and configuration from `synarwars/SynThinkV1-4.9`, not a re-creation from parameter descriptions. Preserve the original file paths and relevant commit provenance. Adapt only what is required for the 5.4 target and document each adaptation.
 
-**Import is pending:** the reference repository could not be read through the connected GitHub access during branch setup (repository content requests returned 404 and repository code search returned no matches). No V1-4.9 source has been copied, and no tuning values are claimed to be active yet. Do not substitute guessed values or upstream defaults.
+**Reference repository is now accessible.** Verified source files on V1-4.9/main include `arch/arm64/configs/beryllium_defconfig`, `drivers/gpu/msm/kgsl_pwrctrl.c`, `drivers/gpu/msm/kgsl_pwrscale.c`, `drivers/thermal/Kconfig`, `drivers/block/zram/Kconfig`, and `block/Kconfig.iosched`. The V1-4.9 defconfig confirms WALT, schedtune, schedutil, CPU_BOOST, ZSMALLOC, ZRAM, thermal governors/cooling, KGSL, Qualcomm bus scaling, UFS, and related memory-bandwidth devfreq options. This is evidence of enabled foundations, not proof that each runtime tuning value is applied. Full runtime implementation/config discovery and 5.4 compatibility review are still required before importing.
 
 ## Import checklist
 
