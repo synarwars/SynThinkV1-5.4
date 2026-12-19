@@ -1939,7 +1939,6 @@ static int fts_power_supply_event(struct notifier_block *nb, unsigned long event
 *  Output:
 *  Return:
 *****************************************************************************/
-#ifdef CONFIG_DRM_PANEL
 extern void dsi_panel_doubleclick_enable(bool on);
 extern bool fts_gesture_enabled(void);
 
