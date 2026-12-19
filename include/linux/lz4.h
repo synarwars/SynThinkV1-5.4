@@ -311,11 +311,13 @@ int LZ4_decompress_safe_partial(const char *source, char *dest,
  * @srcSize: size of the input data. Max supported value is LZ4_MAX_INPUT_SIZE
  * @dstCapacity: full or partial size of buffer 'dst',
  *	which must be already allocated
- * @compressionLevel: Recommended values are between 4 and 9, although any
- *	value between 1 and LZ4HC_MAX_CLEVEL will work.
- *	Values >LZ4HC_MAX_CLEVEL behave the same as 16.
- * @wrkmem: address of the working memory.
- *	This requires 'wrkmem' of size LZ4HC_MEM_COMPRESS.
+ * @compressionLevel: Values 1 and 2 select the fastest HC mode;
+ *	values 3 through 9 trade speed for compression ratio; values
+ *	10 through 12 use the optimal parser. Values below 1 select
+ *	LZ4HC_DEFAULT_CLEVEL and values above 12 are clamped to 12.
+ * @wrkmem: address of the working memory, aligned for LZ4_streamHC_t.
+ *	Allocate lz4hc_mem_compress(compressionLevel) bytes; levels
+ *	10 and above require LZ4HC_MEM_COMPRESS_OPT.
  *
  * Compress data from 'src' into 'dst', using the more powerful
  * but slower "HC" algorithm. Compression is guaranteed to succeed if
@@ -329,14 +331,14 @@ int LZ4_compress_HC(const char *src, char *dst, int srcSize, int dstCapacity,
 /**
  * LZ4_resetStreamHC() - Init an allocated 'LZ4_streamHC_t' structure
  * @streamHCPtr: pointer to the 'LZ4_streamHC_t' structure
- * @compressionLevel: Recommended values are between 4 and 9, although any
- *	value between 1 and LZ4HC_MAX_CLEVEL will work.
- *	Values >LZ4HC_MAX_CLEVEL behave the same as 16.
+ * @compressionLevel: Values 1 and 2 select the fastest HC mode;
+ *	values 3 through 9 trade speed for ratio; values 10 through 12
+ *	use the optimal parser. Values below 1 select the default level
+ *	and values above 12 are clamped to 12.
  *
- * An LZ4_streamHC_t structure can be allocated once
- * and re-used multiple times.
- * Use this function to init an allocated `LZ4_streamHC_t` structure
- * and start a new compression.
+ * Allocate lz4hc_mem_compress(compressionLevel) bytes for the state
+ * (LZ4HC_MEM_COMPRESS_OPT for levels 10 and above), then initialize
+ * it with this function. The same state can be reused for later blocks.
  */
 void LZ4_resetStreamHC(LZ4_streamHC_t *streamHCPtr, int compressionLevel);
 
