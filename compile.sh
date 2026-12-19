@@ -415,9 +415,24 @@ generate_defconfig() {
             "CONFIG_SCHED_WALT=y" \
             "CONFIG_CPU_FREQ_GOV_SCHEDUTIL=y" \
             "CONFIG_CPU_FREQ_DEFAULT_GOV_SCHEDUTIL=y" \
+            "CONFIG_QCOM_KGSL=y" \
+            "CONFIG_DEVFREQ_GOV_QCOM_ADRENO_TZ=y" \
             "CONFIG_QCOM_KGSL_IDLE_TIMEOUT=58" \
+            "CONFIG_ZSMALLOC=y" \
+            "CONFIG_ZRAM=y" \
             "CONFIG_ZRAM_WRITEBACK=y" \
+            "CONFIG_CRYPTO_LZ4=y" \
+            "CONFIG_THERMAL=y" \
+            "CONFIG_THERMAL_WRITABLE_TRIPS=y" \
             "CONFIG_THERMAL_DEFAULT_GOV_USER_SPACE=y" \
+            "CONFIG_THERMAL_GOV_USER_SPACE=y" \
+            "CONFIG_THERMAL_GOV_LOW_LIMITS=y" \
+            "CONFIG_CPU_THERMAL=y" \
+            "CONFIG_DEVFREQ_THERMAL=y" \
+            "CONFIG_THERMAL_TSENS=y" \
+            "CONFIG_QTI_THERMAL=y" \
+            "CONFIG_QCOM_SPMI_TEMP_ALARM=y" \
+            "CONFIG_MSM_BCL_PERIPHERAL_CTL=y" \
             "CONFIG_MQ_IOSCHED_DEADLINE=y"; do
             grep -qx "$required" "$OUT_DIR/.config" || {
                 log_error "Required STRESS setting missing after olddefconfig: $required"
