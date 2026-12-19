@@ -70,7 +70,13 @@ apply_screen_floor() {
             case "$max_freq" in
                 ''|*[!0-9]*) continue ;;
             esac
-            [ "$max_freq" -lt "$floor" ] && floor="$max_freq"
+            # A thermal/policy cap below the requested floor wins: do not
+            # raise the minimum to the thermally reduced maximum.
+            if [ "$max_freq" -lt "$floor" ]; then
+                original=$(cat "$saved" 2>/dev/null)
+                write_node "$min_node" "$original"
+                continue
+            fi
             write_node "$min_node" "$floor"
         elif [ -r "$saved" ]; then
             original=$(cat "$saved" 2>/dev/null)
@@ -85,8 +91,8 @@ apply_gpu() {
     gpu=/sys/class/kgsl/kgsl-3d0
     [ -d "$gpu" ] || return
     write_node "$gpu/max_pwrlevel" 2
-    write_node "$gpu/min_pwrlevel" 7
-    write_node "$gpu/default_pwrlevel" 4
+    # min_pwrlevel=7 is the KGSL suspend/idle sentinel in this DTS. The
+    # driver initializes it to 7; its sysfs setter clamps user values to 6.
     write_node "$gpu/idle_timeout" 58
     if [ -w "$gpu/adrenoboost" ]; then
         write_node "$gpu/adrenoboost" 1
