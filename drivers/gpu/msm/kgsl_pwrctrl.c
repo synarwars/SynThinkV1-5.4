@@ -1552,16 +1552,16 @@ int kgsl_pwrctrl_init(struct kgsl_device *device)
 
 	init_waitqueue_head(&device->active_cnt_wq);
 
-	/* Initialize the user and thermal clock constraints */
-
-	pwr->max_pwrlevel = 0;
+	/* Initialize the user and thermal clock constraints. */
+	/* Beryllium STRESS: cap at level 2 and retain level 7 as the idle floor. */
+	pwr->max_pwrlevel = min_t(unsigned int, 2, pwr->num_pwrlevels - 2);
 	pwr->min_pwrlevel = pwr->num_pwrlevels - 1;
 	pwr->thermal_pwrlevel = 0;
 	pwr->sysfs_thermal_pwrlevel = 0;
 	pwr->cooling_thermal_pwrlevel = 0;
 	pwr->thermal_pwrlevel_floor = pwr->min_pwrlevel;
 
-	pwr->wakeup_maxpwrlevel = 0;
+	pwr->wakeup_maxpwrlevel = pwr->max_pwrlevel;
 
 	for (i = 0; i < pwr->num_pwrlevels; i++) {
 		freq = pwr->pwrlevels[i].gpu_freq;
