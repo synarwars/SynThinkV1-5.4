@@ -368,6 +368,9 @@ int cpu_boost_init(void)
 
 	}
 
+	/* Enable the built-in Beryllium cluster input floors immediately. */
+	input_boost_enabled = true;
+
 	cpu_boost_kobj = kobject_create_and_add("cpu_boost",
 						&cpu_subsys.dev_root->kobj);
 	if (!cpu_boost_kobj)
