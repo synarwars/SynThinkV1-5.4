@@ -104,6 +104,7 @@
 #endif
 #include "lz4.h"
 #include <linux/module.h>
+#include <linux/string.h>
 
 /* Linux kernel compatibility for upstream LZ4 v1.11.1. */
 #define LZ4_ACCELERATION_DEFAULT 1
