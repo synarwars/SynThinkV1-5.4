@@ -130,21 +130,36 @@ apply_io() {
 }
 
 apply_cpuset() {
-    write_node /dev/cpuset/top-app/cpus 4-7
+    top_app=/dev/cpuset/top-app
+    top_tasks="$top_app/tasks"
+
+    write_node "$top_app/cpus" 4-7
     write_node /dev/cpuset/background/cpus 0-3
     write_node /dev/cpuset/system-background/cpus 0-3
 
-    if command -v taskset >/dev/null 2>&1; then
-        # Pin every existing system_server thread; new threads inherit the
-        # affinity of their creator, and the loop catches later framework threads.
-        for pid in $(pidof system_server 2>/dev/null); do
-            for task in /proc/"$pid"/task/*; do
-                [ -d "$task" ] || continue
-                tid=${task##*/}
-                taskset -p 0xf0 "$tid" >/dev/null 2>&1
-            done
+    # Do not pin every system_server thread. Keep android.bg and worker
+    # threads in their framework-selected groups; promote only latency-critical
+    # UI/input/display threads out of foreground's restricted CPU mask.
+    [ -w "$top_tasks" ] || return
+
+    for pid in $(pidof system_server 2>/dev/null); do
+        for task in /proc/"$pid"/task/*; do
+            [ -d "$task" ] || continue
+            tid=${task##*/}
+            thread_name=$(cat "$task/comm" 2>/dev/null)
+            case "$thread_name" in
+                android.ui|InputDispatcher|InputReader|android.display|android.anim)
+                    # Move the individual TID first: taskset alone cannot
+                    # escape the CPU mask imposed by the foreground cpuset.
+                    if echo "$tid" > "$top_tasks" 2>/dev/null; then
+                        if command -v taskset >/dev/null 2>&1; then
+                            taskset -p 0xf0 "$tid" >/dev/null 2>&1
+                        fi
+                    fi
+                    ;;
+            esac
         done
-    fi
+    done
 }
 
 LAST_SCREEN_STATE=""
