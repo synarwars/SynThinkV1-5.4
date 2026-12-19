@@ -1,4 +1,5 @@
 name: SynThinkV1 Beryllium NVT-FTS STRESS
+# LZ4 v1.11.1 kernel ABI validation run
 
 on:
   workflow_dispatch:
