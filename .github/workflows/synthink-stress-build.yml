@@ -21,7 +21,7 @@ on:
       - '.github/workflows/synthink-stress-build.yml'
 
 concurrency:
-  group: synthink-beryllium-stress-${{ github.ref }}
+  group: synthink-beryllium-stress-${{ github.ref }}-${{ github.sha }}
   cancel-in-progress: false
 
 permissions:
