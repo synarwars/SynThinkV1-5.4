@@ -1,0 +1,186 @@
+name: SynThinkV1 beryllium STRESS build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [experiment/beryllium-nvt-fts-stress]
+    paths:
+      - 'arch/arm64/configs/vendor/synthink_defconfig'
+      - 'arch/arm64/configs/vendor/xiaomi/beryllium-stress.config'
+      - 'compile.sh'
+      - 'packaging/beryllium-anykernel.sh'
+      - 'gcompile.sh'
+      - 'drivers/input/touchscreen/focaltech_touch_mi/**'
+      - 'drivers/input/touchscreen/nt36xxx/**'
+      - 'drivers/input/touchscreen/nt36xxx_los/**'
+      - 'drivers/input/touchscreen/Makefile'
+      - 'arch/arm64/boot/dts/xiaomi/**'
+      - 'arch/arm64/boot/dts/qcom/**'
+      - 'techpack/display/**'
+      - 'fs/exec.c'
+      - 'fs/open.c'
+      - 'fs/stat.c'
+      - 'kernel/reboot.c'
+      - 'drivers/Makefile'
+      - 'drivers/gpu/**'
+      - 'drivers/Kconfig'
+      - '.github/workflows/synthink-build.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'arch/arm64/configs/vendor/synthink_defconfig'
+      - 'arch/arm64/configs/vendor/xiaomi/beryllium-stress.config'
+      - 'compile.sh'
+      - 'packaging/beryllium-anykernel.sh'
+      - 'gcompile.sh'
+      - 'drivers/input/touchscreen/focaltech_touch_mi/**'
+      - 'drivers/input/touchscreen/nt36xxx/**'
+      - 'drivers/input/touchscreen/nt36xxx_los/**'
+      - 'drivers/input/touchscreen/Makefile'
+      - 'arch/arm64/boot/dts/xiaomi/**'
+      - 'arch/arm64/boot/dts/qcom/**'
+      - 'techpack/display/**'
+      - '.github/workflows/synthink-build.yml'
+
+concurrency:
+  group: synthink-beryllium-stress-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 360
+    steps:
+      - name: Checkout kernel source
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Integrate BakaSU for Linux 5.4 (pinned manual hooks)
+        env:
+          BAKASU_COMMIT: 8b98ae9133db451b18069e162fd888742f7d2dd3
+        run: |
+          curl -fL --retry 5 "https://raw.githubusercontent.com/Baka-SU/BakaSU/$BAKASU_COMMIT/kernel/setup.sh" -o "$RUNNER_TEMP/bakasu-setup.sh"
+          bash "$RUNNER_TEMP/bakasu-setup.sh" "$BAKASU_COMMIT"
+          test -L drivers/kernelsu
+          test -f KernelSU/kernel/Makefile
+          grep -Fq 'obj-$(CONFIG_KSU) += kernelsu/' drivers/Makefile
+          grep -Fq 'source "drivers/kernelsu/Kconfig"' drivers/Kconfig
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bc bison build-essential flex git libssl-dev libelf-dev             python3 python-is-python3 zip unzip cpio rsync dwarves device-tree-compiler             binutils-aarch64-linux-gnu binutils-arm-linux-gnueabi
+
+      - name: Install ZyC Clang 15.0.7
+        run: |
+          mkdir -p "$RUNNER_TEMP/zyc-clang"
+          curl -fL --retry 5             https://github.com/ZyCromerZ/Clang/releases/download/15.0.7-20260801-release/Clang-15.0.7-20260801.tar.gz             -o "$RUNNER_TEMP/zyc-clang.tar.gz"
+          tar -xzf "$RUNNER_TEMP/zyc-clang.tar.gz" -C "$RUNNER_TEMP/zyc-clang"
+          CLANG_BIN="$(find "$RUNNER_TEMP/zyc-clang" -path '*/bin/clang' -print -quit)"
+          test -n "$CLANG_BIN"
+          test -x "$CLANG_BIN"
+          echo "CLANG_DIR=$(dirname "$(dirname "$CLANG_BIN")")" >> "$GITHUB_ENV"
+          echo "Resolved clang: $CLANG_BIN"
+          "$CLANG_BIN" --version
+
+      - name: Build isolated host LZ4 1.11.1
+        run: |
+          curl -fL --retry 5 https://github.com/lz4/lz4/archive/refs/tags/v1.11.1.tar.gz -o "$RUNNER_TEMP/lz4.tar.gz"
+          mkdir -p "$RUNNER_TEMP/lz4-src" "$RUNNER_TEMP/lz4"
+          tar -xzf "$RUNNER_TEMP/lz4.tar.gz" --strip-components=1 -C "$RUNNER_TEMP/lz4-src"
+          make -C "$RUNNER_TEMP/lz4-src" -j"$(nproc)"
+          make -C "$RUNNER_TEMP/lz4-src" install PREFIX="$RUNNER_TEMP/lz4"
+          echo "$RUNNER_TEMP/lz4/bin" >> "$GITHUB_PATH"
+          test "$( "$RUNNER_TEMP/lz4/bin/lz4" --version | head -n 1 )" != ""
+          "$RUNNER_TEMP/lz4/bin/lz4" --version
+          echo "LZ4_BIN=$RUNNER_TEMP/lz4/bin/lz4" >> "$GITHUB_ENV"
+
+      - name: Prepare AnyKernel3 installer
+        run: |
+          git clone --depth=1 https://github.com/osm0sis/AnyKernel3.git tools/AnyKernel3
+          test -f tools/AnyKernel3/anykernel.sh
+
+      - name: Build SynThinkV1
+        env:
+          ARCH: arm64
+          SUBARCH: arm64
+          SYNTHINK_DEFCONFIG: vendor/synthink_defconfig
+          SYNTHINK_TOOLCHAIN: clang
+          SYNTHINK_CONFIG_FRAGMENT: arch/arm64/configs/vendor/xiaomi/beryllium-stress.config
+          SYNTHINK_NAME_SUFFIX: -STRESS
+          SYNTHINK_OUT_DIR: out-stress-nvt
+        run: |
+          export PATH="$RUNNER_TEMP/lz4/bin:$CLANG_DIR/bin:$PATH"
+          test "$(command -v lz4)" = "$RUNNER_TEMP/lz4/bin/lz4"
+          lz4 --version
+          clang --version
+          make O=out-stress-nvt ARCH=arm64 LLVM=1 LLVM_IAS=1 vendor/synthink_defconfig
+          grep -qx 'CONFIG_KSU=y' out-stress-nvt/.config
+          grep -qx 'CONFIG_KSU_MANUAL_HOOK=y' out-stress-nvt/.config
+          ! grep -q '^CONFIG_KSU_TRACEPOINT_HOOK=y' out-stress-nvt/.config
+          grep -qx 'CONFIG_KSU_MANUAL_HOOK_AUTO_SETUID_HOOK=y' out-stress-nvt/.config
+          grep -qx 'CONFIG_KSU_MANUAL_HOOK_AUTO_INITRC_HOOK=y' out-stress-nvt/.config
+          grep -qx 'CONFIG_KSU_MANUAL_HOOK_AUTO_INPUT_HOOK=y' out-stress-nvt/.config
+          grep -qx 'CONFIG_TOUCHSCREEN_NT36XXX_MI845=y' out-stress-nvt/.config
+          grep -qx 'CONFIG_TOUCHSCREEN_FTS_MI=y' out-stress-nvt/.config
+          grep -qx 'CONFIG_DRM_MSM=y' out-stress-nvt/.config
+          grep -qx 'CONFIG_DRM_MSM_DSI=y' out-stress-nvt/.config
+          grep -qx 'CONFIG_DRM_MSM_DSI_PLL=y' out-stress-nvt/.config
+          grep -qx 'CONFIG_DRM_MSM_DSI_10NM_PHY=y' out-stress-nvt/.config
+          grep -q 'compatible = "novatek,NVT-ts_mi845";' arch/arm64/boot/dts/xiaomi/beryllium/beryllium-p0.dtsi
+          grep -q 'compatible = "focaltech,focal";' arch/arm64/boot/dts/xiaomi/beryllium/beryllium-p0.dtsi
+          grep -q 'pinctrl-names = "pmx_ts_active", "pmx_ts_suspend", "pmx_ts_release";' arch/arm64/boot/dts/xiaomi/beryllium/beryllium-p0.dtsi
+          grep -q 'pinctrl-2 = <&beryllium_ts_release>;' arch/arm64/boot/dts/xiaomi/beryllium/beryllium-p0.dtsi
+          grep -q 'beryllium_ts_release: beryllium_ts_release' arch/arm64/boot/dts/xiaomi/beryllium/beryllium-p0-pinctrl.dtsi
+          grep -q -- '--touch-nvt' compile.sh
+          grep -q -- '--touch-fts' compile.sh
+          grep -qx 'CONFIG_LTO_NONE=y' out-stress-nvt/.config
+          ! grep -q '^CONFIG_LTO=y' out-stress-nvt/.config
+          ! grep -q '^CONFIG_LTO_CLANG=y' out-stress-nvt/.config
+          ! grep -q '^CONFIG_THINLTO=y' out-stress-nvt/.config
+          grep -qx 'CONFIG_CLANG_VERSION=150007' out-stress-nvt/.config
+          grep -q '^CONFIG_CC_VERSION_TEXT="ZyC clang version 15\.0\.7' out-stress-nvt/.config
+          ./compile.sh --touch-nvt --dirty
+          grep -q -- '-- BakaSU version name:' out/build.log
+          cp out/build.log out/build-nvt.log
+          ./compile.sh --touch-fts --dirty
+          cp out/build.log out/build-fts.log
+          test -s out/drivers/kernelsu/built-in.a
+
+      - name: Verify flashable ZIP
+        run: |
+          set -e
+          for TOUCH in NVT FTS; do
+            if [[ "$TOUCH" == "NVT" ]]; then
+              ZIP_FILE="out-stress-nvt/zip/SynThinkV1-NVT-STRESS-OC805.zip"
+            else
+              ZIP_FILE="out-stress-fts/zip/SynThinkV1-FTS-STRESS-OC805.zip"
+            fi
+            test -s "$ZIP_FILE"
+            unzip -t "$ZIP_FILE"
+            unzip -p "$ZIP_FILE" anykernel.sh | grep -qx "kernel.string=SynThinkV1-${TOUCH} by @synarwars"
+            unzip -p "$ZIP_FILE" anykernel.sh | grep -qx "device.name1=beryllium"
+            unzip -p "$ZIP_FILE" anykernel.sh | grep -qx "BLOCK=/dev/block/bootdevice/by-name/boot;"
+            unzip -p "$ZIP_FILE" anykernel.sh | grep -qx "IS_SLOT_DEVICE=0;"
+          done
+          sha256sum out-stress-nvt/zip/SynThinkV1-NVT-STRESS-OC805.zip out-stress-fts/zip/SynThinkV1-FTS-STRESS-OC805.zip | tee out-stress-nvt/zip/SHA256SUMS.txt
+
+      - name: Upload recovery ZIP and build logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: SynThinkV1-beryllium-build
+          path: |
+            out-stress-nvt/zip/*.zip
+            out-stress-fts/zip/*.zip
+            out-stress-nvt/zip/SHA256SUMS.txt
+            out-stress-nvt/build-nvt.log
+            out-stress-fts/build-fts.log
+            out-stress-nvt/warning.log
+            out-stress-fts/warning.log
+          if-no-files-found: warn
+          retention-days: 14
