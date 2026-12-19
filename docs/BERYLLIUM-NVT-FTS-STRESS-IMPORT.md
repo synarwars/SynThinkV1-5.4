@@ -32,9 +32,10 @@ Reference facts:
 - Not yet implemented: separate 120 ms wake boost, screen-on minimum frequency floor/release, and explicit top-app/system_server/background CPU placement. Target 5.4 does not provide the V1.4.9 schedtune symbols/implementation under the same names; do not claim schedtune placement is active.
 
 ### GPU
-- Target config already has `CONFIG_QCOM_KGSL_IDLE_TIMEOUT=58` and the Adreno-TZ governor enabled.
+- Target config has `CONFIG_QCOM_KGSL_IDLE_TIMEOUT=58`; Adreno-TZ is the selected governor.
+- `arch/arm64/boot/dts/qcom/sdm845-gpu.dtsi` sets `qcom,initial-pwrlevel = <4>` (commit `5166ba428f`).
 - The target KGSL implementation is retained; V1.4.9 KGSL source is not copied over a different 5.4 API.
-- Not yet implemented/verified: max/min active power-level bounds, initial power level 4, and Adrenoboost level 1. These require matching SDM845 OPP/DTS and KGSL interfaces.
+- Not yet implemented/verified: max active power-level bound 2, lowest active power-level bound 7, and Adrenoboost level 1. These require matching SDM845 OPP/DTS and KGSL interfaces.
 
 ### Memory
 - `drivers/block/zram/zram_drv.c`: default compressor changed to `lz4`; target already enables `CONFIG_CRYPTO_LZ4=y`.
@@ -67,7 +68,9 @@ Reference facts:
 - `e8f6548cb9b7e34445d239b242046cb5ab0a18c6` — per-cluster input boost.
 - `9b51bf6958b55868348c85233d711aaf865d618a` — ZRAM LZ4 default.
 - `ab0640da4dccb3600afcc4459bde265cd01a0511` — ZRAM writeback enabled.
-- `5bcac89c147b1dbbde634dd2ff2d6f92bf52e6bde` — MQ deadline 50/200 ms.
+- `5bcac89c147b1dbbde634dd2ff2d6f92bf52e6bde` — initial MQ deadline 50/200 ms port.
+- `bfc6bff38a` — round MQ deadline expiry values up to the requested millisecond duration for the configured HZ.
+- `5166ba428f` — set SDM845 GPU initial power level to 4.
 - `d6ba50e86d99f8542aa16227c79e624d33a0a422` — restore clean build script and reapply isolated output/fragment handling.
 - `d43e01b04c74c51447e697348154cdf45373e9cb` — repair NVT/FTS STRESS workflow.
 - `b04cfadf026b23284b46060f6c49903e1f54a982` — resolve conflicting thermal default entries.
