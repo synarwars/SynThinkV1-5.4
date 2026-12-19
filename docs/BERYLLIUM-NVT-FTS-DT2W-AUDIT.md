@@ -81,3 +81,21 @@ The target DSI panel structure has no verified, live panel registration for the 
 - NVT's previously disabled panel-hold calls are enabled around the DRM early-blank suspend / unblank resume path.
 - FTS now suspends on `DRM_EARLY_EVENT_BLANK`, arms panel hold only when FTS gesture mode is enabled, and releases the hold on unblank before scheduling resume.
 - These changes are committed on `docs/beryllium-nvt-fts-status`. Run `50425016504` has independent `build (NVT)` and `build (FTS)` jobs queued. Do not mark DT2W fixed until both CI builds pass and each physical panel is tested.
+
+
+## Baseline and repeatable workflow (2026-12-19)
+
+- **DT2W + touch baseline:** GitHub Actions run **#60** in this repository, identified by the user as the accepted baseline. Keep its NVT/FTS source and build behavior as the reference; do not overwrite it while working on stuttering.
+- **Accepted device status:** Bootanimation = done; blackscreen = done; DT2W = done (NVT and FTS, per user's confirmation).
+- **Stuttering:** the only active issue in the next pass. Do not reopen completed boot/display/touch work unless a regression is demonstrated.
+
+### Required method for every subsequent kernel fix
+
+1. Start from the current target branch and inspect the exact active source paths and current config. Never assume a path or copy a whole external tree.
+2. Use only the explicitly authorized reference run/source for the relevant subsystem. Record the exact run, job, commit, and files used before porting.
+3. Diagnose the reported symptom from source, build output, and device evidence. Separate confirmed findings from hypotheses; do not present a compile pass as proof of runtime behavior.
+4. Make the smallest isolated patch. Do not mix unrelated subsystems or alter completed bootanimation, blackscreen, NVT, or FTS baseline paths.
+5. Build each affected variant independently (NVT and FTS remain separate where applicable); inspect the actual failing step/log, correct it, and rerun. Do not report a build as successful until the run and artifacts confirm it.
+6. Preserve a short audit entry with: symptom, root cause/evidence, files changed, reference provenance, commit/run links, build result, and device-validation status.
+7. For stuttering specifically, inspect and measure CPU scheduling/CPUFreq, GPU KGSL/devfreq, memory reclaim/LMK, and interconnect/bus bandwidth before changing tunables. Do not apply blanket overclocking, force-performance governors, or speculative scheduler patches. Isolate one cause/change at a time and compare repeatable before/after frame-time evidence.
+8. Keep a running status table. A completed item stays completed; do not make the user repeat prior logs or decisions already recorded here.
