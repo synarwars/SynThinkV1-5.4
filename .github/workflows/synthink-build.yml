@@ -22,6 +22,13 @@ on:
       - 'kernel/reboot.c'
       - 'drivers/Makefile'
       - 'drivers/gpu/**'
+      - 'drivers/block/zram/**'
+      - 'drivers/thermal/**'
+      - 'block/**'
+      - 'kernel/sched/**'
+      - 'drivers/cpufreq/**'
+      - 'arch/arm64/configs/vendor/xiaomi/**'
+      - 'arch/arm64/configs/vendor/synthink_defconfig'
       - 'drivers/Kconfig'
       - '.github/workflows/synthink-build.yml'
   pull_request:
@@ -171,11 +178,11 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: SynThinkV1-beryllium-build
+          name: SynThinkV1-beryllium-STRESS
           path: |
             out-stress-nvt/zip/*.zip
             out-stress-fts/zip/*.zip
-            out/zip/SHA256SUMS.txt
+            out-stress-nvt/zip/SHA256SUMS.txt
             out-stress-nvt/build.log
             out-stress-nvt/build-nvt.log
             out-stress-fts/build-fts.log
