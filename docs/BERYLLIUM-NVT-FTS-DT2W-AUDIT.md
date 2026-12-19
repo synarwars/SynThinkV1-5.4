@@ -52,10 +52,10 @@ The target DSI panel structure has no verified, live panel registration for the 
 |---|---|---|
 | Bootanimation | Done | Preserve; do not modify in NVT/FTS work. |
 | Blackscreen | Done | Preserve; do not modify display/boot path in NVT/FTS work. |
-| NVT implementation | In progress | Use SynThink-5.4 #203 + Akedore Beryllium reference only for relevant NVT/panel-hold behavior. |
-| FTS implementation | In progress | FTS driver source from SynThink-5.4 #203; Akedore reference only for the FTS no-touch recovery/panel-hold behavior. |
-| DT2W NVT | Not device-verified | Source/build work is not enough to mark fixed. |
-| DT2W FTS | Not device-verified | Source/build work is not enough to mark fixed. |
+| NVT implementation | Source changes committed; CI pending | Ported the #203 NVT panel-hold calls into the active `nt36xxx_los` DRM early-blank path and connected the DSI panel hold hook. |
+| FTS implementation | Source changes committed; CI pending | Ported early-blank suspend ordering, gesture-state accessor, and DSI panel hold into `focaltech_touch_mi`; optional AVDD handling remains isolated to FTS. |
+| DT2W NVT | CI pending; not device-verified | Panel hold and IRQ wake source changes are in source; still requires a real device test. |
+| DT2W FTS | CI pending; not device-verified | Early-blank gesture suspend and panel hold are in source; still requires a real device test. |
 | Stuttering | Not fixed | Out of scope for this NVT/FTS implementation pass. |
 | Other components | Not fixed / not in scope | Do not add unrelated changes. |
 
@@ -73,3 +73,11 @@ The target DSI panel structure has no verified, live panel registration for the 
 2. FTS: port only the verified FTS changes from SynThink-5.4 Actions #203 and preserve the existing DRM suspend/resume workqueue behavior.
 3. DSI panel hold: prove panel pointer lifetime/registration and teardown before using any shared panel helper.
 4. Build both variants independently, then inspect the actual device logs for NVT and FTS probe, input registration, gesture enable, IRQ/wakeup, and resume. CI success alone is not hardware validation.
+
+## Latest source implementation (2026-12-19)
+
+- Added `tddi_doubleclick_flag` to the DSI panel state and exported `dsi_panel_doubleclick_enable()`; the panel pointer is registered/cleared with panel lifecycle.
+- DSI power-on/off regulator handling and reset-low handling now honor the DT2W hold flag.
+- NVT's previously disabled panel-hold calls are enabled around the DRM early-blank suspend / unblank resume path.
+- FTS now suspends on `DRM_EARLY_EVENT_BLANK`, arms panel hold only when FTS gesture mode is enabled, and releases the hold on unblank before scheduling resume.
+- These changes are committed on `docs/beryllium-nvt-fts-status`. Run `50425016504` has independent `build (NVT)` and `build (FTS)` jobs queued. Do not mark DT2W fixed until both CI builds pass and each physical panel is tested.
