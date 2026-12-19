@@ -3,9 +3,10 @@ name: SynThinkV1 beryllium build
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, port-4.9-tuning-to-5.4]
     paths:
       - 'arch/arm64/configs/vendor/synthink_defconfig'
+      - 'kernel/sched/cpufreq_schedutil.c'
       - 'compile.sh'
       - 'packaging/beryllium-anykernel.sh'
       - 'gcompile.sh'
