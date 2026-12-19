@@ -20,6 +20,10 @@ SUBARCH="${SUBARCH:-arm64}"
 DEFCONFIG="${SYNTHINK_DEFCONFIG:-vendor/synthink_defconfig}"
 KERNEL_IMAGE="Image.gz-dtb"
 OUT_DIR="${SYNTHINK_OUT_DIR:-$KERNEL_DIR/out}"
+# Resolve relative output paths against the repository root before invoking Kbuild.
+if [[ "$OUT_DIR" != /* ]]; then
+    OUT_DIR="$KERNEL_DIR/$OUT_DIR"
+fi
 ZIP_DIR="$OUT_DIR/zip"
 ANYKERNEL_DIR="$KERNEL_DIR/tools/AnyKernel3"
 
@@ -142,6 +146,7 @@ compute_kernel_name() {
 setup_make_args() {
     MAKE_ARGS=(
         "O=${OUT_DIR}"
+        "KBUILD_OUTPUT=${OUT_DIR}"
         "ARCH=${ARCH}"
         "SUBARCH=${SUBARCH}"
     )
@@ -390,6 +395,8 @@ clean_build() {
 
 generate_defconfig() {
     log_step "Generating Defconfig: ${DEFCONFIG}"
+    log_info "Isolated output directory: ${OUT_DIR}"
+    log_info "Kbuild output argument: O=${OUT_DIR}"
 
     make -C "$KERNEL_DIR" "${MAKE_ARGS[@]}" -j"${JOBS}" "${DEFCONFIG}"
 
