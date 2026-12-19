@@ -295,8 +295,8 @@ static void kgsl_pwrctrl_set_thermal_pwrlevel(struct kgsl_device *device,
 
 	mutex_lock(&device->mutex);
 
-	if (level >= pwr->num_pwrlevels)
-		level = pwr->num_pwrlevels - 1;
+	if (level > pwr->num_pwrlevels - 2)
+		level = pwr->num_pwrlevels - 2;
 
 	pwr->sysfs_thermal_pwrlevel = level;
 	pwr->thermal_pwrlevel = max(pwr->cooling_thermal_pwrlevel, pwr->sysfs_thermal_pwrlevel);
@@ -425,7 +425,7 @@ static ssize_t num_pwrlevels_show(struct device *dev,
 	struct kgsl_device *device = dev_get_drvdata(dev);
 	struct kgsl_pwrctrl *pwr = &device->pwrctrl;
 
-	return scnprintf(buf, PAGE_SIZE, "%d\n", pwr->num_pwrlevels);
+	return scnprintf(buf, PAGE_SIZE, "%d\n", pwr->num_pwrlevels - 1);
 }
 
 /* Given a GPU clock value, return the lowest matching powerlevel */
@@ -434,7 +434,7 @@ static int _get_nearest_pwrlevel(struct kgsl_pwrctrl *pwr, unsigned int clock)
 {
 	int i;
 
-	for (i = pwr->num_pwrlevels - 1; i >= 0; i--) {
+	for (i = pwr->num_pwrlevels - 2; i >= 0; i--) {
 		if (abs(pwr->pwrlevels[i].gpu_freq - clock) < 5000000)
 			return i;
 	}
@@ -607,7 +607,7 @@ static ssize_t gpu_available_frequencies_show(struct device *dev,
 	struct kgsl_pwrctrl *pwr = &device->pwrctrl;
 	int index, num_chars = 0;
 
-	for (index = 0; index < pwr->num_pwrlevels; index++) {
+	for (index = 0; index < pwr->num_pwrlevels - 1; index++) {
 		num_chars += scnprintf(buf + num_chars,
 			PAGE_SIZE - num_chars - 1,
 			"%d ", pwr->pwrlevels[index].gpu_freq);
@@ -629,7 +629,7 @@ static ssize_t gpu_clock_stats_show(struct device *dev,
 	mutex_lock(&device->mutex);
 	kgsl_pwrscale_update_stats(device);
 	mutex_unlock(&device->mutex);
-	for (index = 0; index < pwr->num_pwrlevels; index++)
+	for (index = 0; index < pwr->num_pwrlevels - 1; index++)
 		num_chars += scnprintf(buf + num_chars, PAGE_SIZE - num_chars,
 			"%llu ", pwr->clock_times[index]);
 
@@ -1553,15 +1553,15 @@ int kgsl_pwrctrl_init(struct kgsl_device *device)
 	init_waitqueue_head(&device->active_cnt_wq);
 
 	/* Initialize the user and thermal clock constraints. */
-	/* Beryllium STRESS: cap at level 2 and retain level 7 as the idle floor. */
-	pwr->max_pwrlevel = min_t(unsigned int, 2, pwr->num_pwrlevels - 2);
-	pwr->min_pwrlevel = pwr->num_pwrlevels - 1;
+	/* Match the Beryllium 4.9 active power-level range (exclude idle sentinel). */
+	pwr->max_pwrlevel = 0;
+	pwr->min_pwrlevel = pwr->num_pwrlevels - 2;
 	pwr->thermal_pwrlevel = 0;
 	pwr->sysfs_thermal_pwrlevel = 0;
 	pwr->cooling_thermal_pwrlevel = 0;
 	pwr->thermal_pwrlevel_floor = pwr->min_pwrlevel;
 
-	pwr->wakeup_maxpwrlevel = pwr->max_pwrlevel;
+	pwr->wakeup_maxpwrlevel = 0;
 
 	for (i = 0; i < pwr->num_pwrlevels; i++) {
 		freq = pwr->pwrlevels[i].gpu_freq;
