@@ -20,6 +20,7 @@ on:
       - 'packaging/**'
       - 'drivers/scsi/ufs/**'
       - 'lib/lz4/**'
+      - 'lib/lz4/lz4armv8/**'
       - 'include/linux/lz4.h'
       - '.github/workflows/synthink-stress-build.yml'
 
