@@ -19,7 +19,25 @@ It must not modify or trigger the accepted baseline work on `main` or the DT2W/t
 
 Import the actual implementation and configuration from `synarwars/SynThinkV1-4.9`, not a re-creation from parameter descriptions. Preserve the original file paths and relevant commit provenance. Adapt only what is required for the 5.4 target and document each adaptation.
 
-**Reference repository is now accessible.** Verified source files on V1-4.9/main include `arch/arm64/configs/beryllium_defconfig`, `drivers/gpu/msm/kgsl_pwrctrl.c`, `drivers/gpu/msm/kgsl_pwrscale.c`, `drivers/thermal/Kconfig`, `drivers/block/zram/Kconfig`, and `block/Kconfig.iosched`. The V1-4.9 defconfig confirms WALT, schedtune, schedutil, CPU_BOOST, ZSMALLOC, ZRAM, thermal governors/cooling, KGSL, Qualcomm bus scaling, UFS, and related memory-bandwidth devfreq options. This is evidence of enabled foundations, not proof that each runtime tuning value is applied. Full runtime implementation/config discovery and 5.4 compatibility review are still required before importing.
+**Reference repository is accessible and pinned for this audit:** `synarwars/SynThinkV1-4.9/main` at tree/commit `db60078771fec9b58792bcab49c4429d0d58d64f`. Verified reference files include `arch/arm64/configs/beryllium_defconfig`, `drivers/gpu/msm/kgsl_pwrctrl.c`, `drivers/gpu/msm/kgsl_pwrscale.c`, `drivers/thermal/Kconfig`, `drivers/block/zram/Kconfig`, `block/Kconfig.iosched`, and `kernel/sched/cpufreq_schedutil.c`.
+
+## Current port status (2026-12-19)
+
+- Target configuration is `arch/arm64/configs/vendor/synthink_defconfig`, not the V1-4.9 `arch/arm64/configs/beryllium_defconfig`. The 5.4 tree also layers Xiaomi beryllium and SDM845 config fragments.
+- Verified baseline overlap: WALT, schedutil, ZSMALLOC, ZRAM, thermal step-wise/low-limits, CPU/devfreq thermal, TSENS, QTI thermal limits, KGSL, Qualcomm BW/cache/memlat devfreq governors, and UFS are already present in the 5.4 target config.
+- Applied in the isolated branch: KGSL idle timeout changed from 80 to 58 (matches the requested experimental tuning), and `CONFIG_THERMAL_DEFAULT_GOV_USER_SPACE=y` was added to match the reference defconfig's thermal default. These changes are experimental and still require runtime/build validation.
+- Not yet ported: schedutil up/down timing and CPU boost runtime values; task placement/screen-state floors; GPU power-level/Adreno boost runtime policy; swappiness/ZRAM writeback runtime setup; thermal zone/trip/mitigation tables; I/O scheduler selection and expiry values.
+- Important compatibility differences: V1-4.9 has `CONFIG_SCHED_TUNE`, `CONFIG_CGROUP_SCHEDTUNE`, `CONFIG_CPU_BOOST`, and `CONFIG_QCOM_DEVFREQ_DEVBW` entries that are absent by those exact names in the 5.4 defconfig. Do not inject those symbols until the 5.4 Kconfig and implementation equivalents are verified. V1-4.9's `CONFIG_THERMAL_QPNP`, `CONFIG_THERMAL_QPNP_ADC_TM`, `CONFIG_MSM_GPUCC_SDM845`, and `CONFIG_SCSI_UFS_QCOM_ICE` names also do not appear in the target config; the target uses newer/different symbol names for some functions.
+- The KGSL, thermal, scheduler and ZRAM source files are kernel-version-specific. They must be ported as reviewed changes, not replaced wholesale with 4.9 files.
+
+## Commits already made on the isolated branch
+
+- `c6deb24549140d3ad7d2e8a1200476c67a064e65` — align KGSL idle timeout and thermal default.
+- `d124cc27f39dd343dd825a657e6918a19e365c70` — make build output directory configurable through `SYNTHINK_OUT_DIR`.
+- `b73b889e1ea26208aaf8590d746cb1fe35871585` — add separate NVT/FTS STRESS workflow and artifact names.
+- `5f576ff9144a7ac75e650b2aabc7b47f49d30358` — pin BakaSU integration in the STRESS workflow.
+
+The STRESS workflow uses `out-stress`, a distinct concurrency group with cancellation disabled, and a NVT/FTS matrix on separate runners. It does not reuse or cancel the baseline workflow's output directory or concurrency group.
 
 ## Import checklist
 
