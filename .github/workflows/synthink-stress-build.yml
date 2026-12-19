@@ -16,6 +16,7 @@ on:
       - 'drivers/thermal/**'
       - 'arch/arm64/boot/dts/qcom/**'
       - 'block/**'
+      - 'packaging/**'
       - 'drivers/scsi/ufs/**'
       - '.github/workflows/synthink-stress-build.yml'
 
