@@ -21,6 +21,9 @@
  *  Copyright (C) 2007 Red Hat, Inc., Peter Zijlstra
  */
 #include "sched.h"
+#ifdef CONFIG_SCHED_BORE
+#include <linux/sched/bore.h>
+#endif
 
 #include <trace/events/sched.h>
 #include <trace/hooks/sched.h>
@@ -874,6 +877,11 @@ static void update_curr(struct cfs_rq *cfs_rq)
 	schedstat_add(cfs_rq->exec_clock, delta_exec);
 
 	curr->vruntime += calc_delta_fair(delta_exec, curr);
+
+#ifdef CONFIG_SCHED_BORE
+	if (entity_is_task(curr))
+		update_curr_bore(task_of(curr), delta_exec);
+#endif
 	update_min_vruntime(cfs_rq);
 
 	if (entity_is_task(curr)) {
@@ -2896,7 +2904,7 @@ static inline void
 dequeue_load_avg(struct cfs_rq *cfs_rq, struct sched_entity *se) { }
 #endif
 
-static void reweight_entity(struct cfs_rq *cfs_rq, struct sched_entity *se,
+void reweight_entity(struct cfs_rq *cfs_rq, struct sched_entity *se,
 			    unsigned long weight, unsigned long runnable)
 {
 	if (se->on_rq) {
@@ -5535,6 +5543,15 @@ enqueue_task_fair(struct rq *rq, struct task_struct *p, int flags)
 	struct cfs_rq *cfs_rq;
 	struct sched_entity *se = &p->se;
 	int idle_h_nr_running = task_has_idle_policy(p);
+
+#ifdef CONFIG_SCHED_BORE
+	if (task_sleep) {
+		cfs_rq = cfs_rq_of(se);
+		if (cfs_rq->curr == se)
+			update_curr(cfs_rq);
+		restart_burst_bore(p);
+	}
+#endif
 	int task_new = !(flags & ENQUEUE_WAKEUP);
 
 	/*
@@ -7934,28 +7951,24 @@ static void yield_task_fair(struct rq *rq)
 	struct cfs_rq *cfs_rq = task_cfs_rq(curr);
 	struct sched_entity *se = &curr->se;
 
-	/*
-	 * Are we the only task in the tree?
-	 */
+#ifdef CONFIG_SCHED_BORE
+	update_rq_clock(rq);
+	update_curr(cfs_rq);
+	restart_burst_bore(curr);
 	if (unlikely(rq->nr_running == 1))
 		return;
-
 	clear_buddies(cfs_rq, se);
-
+	rq_clock_skip_update(rq);
+#else
+	if (unlikely(rq->nr_running == 1))
+		return;
+	clear_buddies(cfs_rq, se);
 	if (curr->policy != SCHED_BATCH) {
 		update_rq_clock(rq);
-		/*
-		 * Update run-time statistics of the 'current'.
-		 */
 		update_curr(cfs_rq);
-		/*
-		 * Tell update_rq_clock() that we've just updated,
-		 * so we don't do microscopic update in schedule()
-		 * and double the fastpath cost.
-		 */
 		rq_clock_skip_update(rq);
 	}
-
+#endif
 	set_skip_buddy(se);
 }
 
@@ -11936,6 +11949,10 @@ static void switched_from_fair(struct rq *rq, struct task_struct *p)
 static void switched_to_fair(struct rq *rq, struct task_struct *p)
 {
 	attach_task_cfs_rq(p);
+
+#ifdef CONFIG_SCHED_BORE
+	reset_task_bore(p);
+#endif
 
 	if (task_on_rq_queued(p)) {
 		/*

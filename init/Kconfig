@@ -1202,6 +1202,15 @@ config SCHED_AUTOGROUP
 	  desktop applications.  Task group autogeneration is currently based
 	  upon task session.
 
+config SCHED_BORE
+	bool "Burst-Oriented Response Enhancer (BORE) CPU Scheduler"
+	default y
+	help
+	  Enables the BORE scheduler modification which tracks CPU burst time
+	  and applies a penalty to burst-heavy tasks to improve interactive
+	  responsiveness. Developed by Masahito Suzuki.
+
+
 config SYSFS_DEPRECATED
 	bool "Enable deprecated sysfs features to support old userspace tools"
 	depends on SYSFS
