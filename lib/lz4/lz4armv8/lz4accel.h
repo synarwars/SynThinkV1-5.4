@@ -1,3 +1,6 @@
+#ifndef LZ4_ARMV8_ACCEL_H
+#define LZ4_ARMV8_ACCEL_H
+
 #include <linux/types.h>
 #include <asm/simd.h>
 
@@ -54,3 +57,5 @@ static inline ssize_t lz4_decompress_asm(
 	return 0;
 }
 #endif
+
+#endif /* LZ4_ARMV8_ACCEL_H */
