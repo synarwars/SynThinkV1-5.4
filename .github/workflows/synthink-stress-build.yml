@@ -94,6 +94,7 @@ jobs:
 
       - name: Verify isolated profile inputs
         run: |
+          set -eux
           test "$SYNTHINK_OUT_DIR" = out-stress
           test -f "$SYNTHINK_CONFIG_FRAGMENT"
           grep -qx 'CONFIG_SCHED_WALT=y' arch/arm64/configs/vendor/synthink_defconfig
