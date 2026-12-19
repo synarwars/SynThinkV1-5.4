@@ -468,6 +468,9 @@ package_zip() {
     rm -rf "$stage/.git" "$stage/.idea" "$stage/.github"
     # Never ship AnyKernel3 upstream placeholder targets (e.g. maguro).
     cp "$KERNEL_DIR/packaging/beryllium-anykernel.sh" "$stage/anykernel.sh"
+    if [[ -d "$KERNEL_DIR/packaging/stress-profile" ]]; then
+        cp -a "$KERNEL_DIR/packaging/stress-profile" "$stage/stress-profile"
+    fi
     sed -i "s/^kernel.string=.*/kernel.string=SynThinkV1-${TOUCH_VARIANT^^} by @synarwars/" "$stage/anykernel.sh"
     sed -i "s/Installing SynThinkV1 for POCO F1/Installing SynThinkV1-${TOUCH_VARIANT^^} for POCO F1/" "$stage/anykernel.sh"
 
