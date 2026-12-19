@@ -1177,11 +1177,11 @@ LZ4_FORCE_INLINE int LZ4_compress_generic_validated(
                 if (LZ4_read32(match) == LZ4_read32(ip)) {
                     if ( (dictDirective == noDict)
                       && ((tableType != byU16) || (LZ4_DISTANCE_MAX < LZ4_DISTANCE_ABSOLUTE_MAX))
-                      && (matchIndex+LZ4_DISTANCE_MAX < current)) {
+                      && (matchIndex+LZ4_DISTANCE_MAX < currentOffset)) {
                         continue;
                     } /* too far */
                     assert((currentOffset - matchIndex) <= LZ4_DISTANCE_MAX);  /* match now expected within distance */
-                    if (maybe_extMem) offset = current - matchIndex;
+                    if (maybe_extMem) offset = currentOffset - matchIndex;
                     if (dictDirective == usingExtDict)   /* lowLimit : only needed once a match is found */
                         lowLimit = (matchIndex < startIndex) ? dictionary : (const BYTE*)source;
                     break;   /* match found */
@@ -1374,7 +1374,7 @@ _resume:
                         matchIndex = LZ4_getIndexOnHash(h, dictCtx->hashTable, byU32) + dictDelta;
                 }
             }
-            assert(matchIndex < current);
+            assert(matchIndex < currentOffset);
             if (dictDirective == usingExtDict) {   /* select without branch */
                 ptrdiff_t const relIdx = (ptrdiff_t)matchIndex - (ptrdiff_t)startIndex;   /* < 0 : within dictionary */
                 match = ((relIdx < 0) ? dictEnd : (const BYTE*)source) + relIdx;
