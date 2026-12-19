@@ -104,6 +104,10 @@
 #endif
 #include "lz4.h"
 #include <linux/module.h>
+
+/* Linux kernel compatibility for upstream LZ4 v1.11.1. */
+#define LZ4_ACCELERATION_DEFAULT 1
+#define LZ4_ACCELERATION_MAX 65537
 /* see also "memory routines" below */
 
 
@@ -140,7 +144,7 @@
 #  if defined(_MSC_VER)
 #    define LZ4_FORCE_NOINLINE static __declspec(noinline)
 #  elif defined(__GNUC__) || defined(__clang__)
-#    define LZ4_FORCE_NOINLINE static __attribute__((noinline))
+#    define LZ4_FORCE_NOINLINE static __attribute__((__noinline__))
 #  else
 #    define LZ4_FORCE_NOINLINE static
 #  endif
@@ -1124,9 +1128,9 @@ LZ4_FORCE_INLINE int LZ4_compress_generic_validated(
             int searchMatchNb = acceleration << LZ4_skipTrigger;
             do {
                 U32 const h = forwardH;
-                U32 const current = (U32)(forwardIp - base);
+                U32 const currentOffset = (U32)(forwardIp - base);
                 U32 matchIndex = LZ4_getIndexOnHash(h, cctx->hashTable, tableType);
-                assert(matchIndex <= current);
+                assert(matchIndex <= currentOffset);
                 assert(forwardIp - base < (ptrdiff_t)(2 GB - 1));
                 ip = forwardIp;
                 forwardIp += step;
@@ -1156,17 +1160,17 @@ LZ4_FORCE_INLINE int LZ4_compress_generic_validated(
                     match = base + matchIndex;
                 }
                 forwardH = LZ4_hashPosition(forwardIp, tableType);
-                LZ4_putIndexOnHash(current, h, cctx->hashTable, tableType);
+                LZ4_putIndexOnHash(currentOffset, h, cctx->hashTable, tableType);
 
-                DEBUGLOG(7, "candidate at pos=%u  (offset=%u \n", matchIndex, current - matchIndex);
+                DEBUGLOG(7, "candidate at pos=%u  (offset=%u \n", matchIndex, currentOffset - matchIndex);
                 if ((dictIssue == dictSmall) && (matchIndex < prefixIdxLimit)) { continue; }    /* match outside of valid area */
-                assert(matchIndex < current);
+                assert(matchIndex < currentOffset);
                 /* noDict : the candidate is within input, so it is compared before checking its distance :
                  * this order is faster (better branch prediction) */
                 assert((dictDirective != noDict) || (match >= (const BYTE*)source));
                 if ( (dictDirective != noDict)
                   && ((tableType != byU16) || (LZ4_DISTANCE_MAX < LZ4_DISTANCE_ABSOLUTE_MAX))
-                  && (matchIndex+LZ4_DISTANCE_MAX < current)) {
+                  && (matchIndex+LZ4_DISTANCE_MAX < currentOffset)) {
                     continue;
                 } /* too far */
 
@@ -1176,7 +1180,7 @@ LZ4_FORCE_INLINE int LZ4_compress_generic_validated(
                       && (matchIndex+LZ4_DISTANCE_MAX < current)) {
                         continue;
                     } /* too far */
-                    assert((current - matchIndex) <= LZ4_DISTANCE_MAX);  /* match now expected within distance */
+                    assert((currentOffset - matchIndex) <= LZ4_DISTANCE_MAX);  /* match now expected within distance */
                     if (maybe_extMem) offset = current - matchIndex;
                     if (dictDirective == usingExtDict)   /* lowLimit : only needed once a match is found */
                         lowLimit = (matchIndex < startIndex) ? dictionary : (const BYTE*)source;
@@ -1345,11 +1349,11 @@ _resume:
         } else {   /* byU32, byU16 */
 
             U32 const h = LZ4_hashPosition(ip, tableType);
-            U32 const current = (U32)(ip-base);
+            U32 const currentOffset = (U32)(ip-base);
             U32 const hPrev = LZ4_hashPosition(ip-1, tableType);
             U32 prevIndex = LZ4_getIndexOnHash(hPrev, cctx->hashTable, tableType);
             U32 matchIndex;
-            LZ4_putIndexOnHash(current-1, hPrev, cctx->hashTable, tableType);
+            LZ4_putIndexOnHash(currentOffset-1, hPrev, cctx->hashTable, tableType);
             if ((dictDirective == usingDictCtx) && (prevIndex < startIndex)) {
                 /* no occurrence in the current context : try the dictionary */
                 prevIndex = LZ4_getIndexOnHash(hPrev, dictCtx->hashTable, byU32) + dictDelta;
@@ -1360,7 +1364,7 @@ _resume:
                 U32 const ctxIndex = ((usedTable && (prevIndex < startIndex)) ? startIndex : prevIndex) + 1;
                 int const inDict = (dictDirective == usingExtDict || dictDirective == usingDictCtx) && (ctxIndex < startIndex);
                 if ( ((dictIssue==dictSmall) ? (ctxIndex >= prefixIdxLimit) : 1)
-                  && (((tableType==byU16) && (LZ4_DISTANCE_MAX == LZ4_DISTANCE_ABSOLUTE_MAX)) ? 1 : (ctxIndex+LZ4_DISTANCE_MAX >= current))
+                  && (((tableType==byU16) && (LZ4_DISTANCE_MAX == LZ4_DISTANCE_ABSOLUTE_MAX)) ? 1 : (ctxIndex+LZ4_DISTANCE_MAX >= currentOffset))
                   && (!inDict || (ctxIndex + 8 <= startIndex))   /* the 8 compared bytes are within the dictionary */
                   && LZ4_match8(inDict ? dictBase + (ctxIndex - dictDelta) : base + ctxIndex, ip) ) {
                     matchIndex = ctxIndex;
@@ -1382,10 +1386,10 @@ _resume:
                 if (dictDirective == usingDictCtx)
                     lowLimit = (const BYTE*)source;   /* required for match length counter */
             }
-            LZ4_putIndexOnHash(current, h, cctx->hashTable, tableType);
+            LZ4_putIndexOnHash(currentOffset, h, cctx->hashTable, tableType);
             assert(matchIndex < current);
             if ( ((dictIssue==dictSmall) ? (matchIndex >= prefixIdxLimit) : 1)
-              && (((tableType==byU16) && (LZ4_DISTANCE_MAX == LZ4_DISTANCE_ABSOLUTE_MAX)) ? 1 : (matchIndex+LZ4_DISTANCE_MAX >= current))
+              && (((tableType==byU16) && (LZ4_DISTANCE_MAX == LZ4_DISTANCE_ABSOLUTE_MAX)) ? 1 : (matchIndex+LZ4_DISTANCE_MAX >= currentOffset))
               && (LZ4_read32(match) == LZ4_read32(ip)) ) {
                 token=op++;
                 *token=0;
@@ -1600,9 +1604,11 @@ int LZ4_compress_fast(const char* src, char* dest, int srcSize, int dstCapacity,
 }
 
 
-int LZ4_compress_default(const char* src, char* dst, int srcSize, int dstCapacity)
+int LZ4_compress_default(const char* src, char* dst, int srcSize, int dstCapacity, void* wrkmem)
 {
-    return LZ4_compress_fast(src, dst, srcSize, dstCapacity, 1);
+    if (wrkmem == NULL)
+        return 0;
+    return LZ4_compress_fast_extState(wrkmem, src, dst, srcSize, dstCapacity, 1);
 }
 
 
@@ -2890,11 +2896,11 @@ int LZ4_decompress_fast_usingDict(const char* source, char* dest, int originalSi
 /* obsolete compression functions */
 int LZ4_compress_limitedOutput(const char* source, char* dest, int inputSize, int maxOutputSize)
 {
-    return LZ4_compress_default(source, dest, inputSize, maxOutputSize);
+    return LZ4_compress_fast(source, dest, inputSize, maxOutputSize, 1);
 }
 int LZ4_compress(const char* src, char* dest, int srcSize)
 {
-    return LZ4_compress_default(src, dest, srcSize, LZ4_compressBound(srcSize));
+    return LZ4_compress_fast(src, dest, srcSize, LZ4_compressBound(srcSize), 1);
 }
 int LZ4_compress_limitedOutput_withState (void* state, const char* src, char* dst, int srcSize, int dstSize)
 {
@@ -2966,7 +2972,6 @@ EXPORT_SYMBOL(LZ4_sizeofState);
 EXPORT_SYMBOL(LZ4_compress_fast_extState);
 EXPORT_SYMBOL(LZ4_resetStream);
 EXPORT_SYMBOL(LZ4_compress_fast_continue);
-EXPORT_SYMBOL(LZ4_compress_fast_usingDict);
 EXPORT_SYMBOL(LZ4_decompress_safe_continue);
 EXPORT_SYMBOL(LZ4_decompress_fast_continue);
 EXPORT_SYMBOL(LZ4_decompress_safe_usingDict);
