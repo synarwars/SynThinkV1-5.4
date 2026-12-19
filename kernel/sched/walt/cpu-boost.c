@@ -51,7 +51,8 @@ static struct work_struct input_boost_work;
 
 static bool input_boost_enabled;
 
-static unsigned int input_boost_ms = 40;
+/* Beryllium NVT/FTS stress profile: 80 ms input boost. */
+static unsigned int input_boost_ms = 80;
 show_one(input_boost_ms);
 store_one(input_boost_ms);
 cpu_boost_attr_rw(input_boost_ms);
@@ -347,6 +348,8 @@ int cpu_boost_init(void)
 	for_each_possible_cpu(cpu) {
 		s = &per_cpu(sync_info, cpu);
 		s->cpu = cpu;
+		/* Frequencies are kHz; keep each cluster inside its cpufreq policy. */
+		s->input_boost_freq = cpu < 4 ? 1612800 : (cpu < 8 ? 1766400 : 0);
 		req = &per_cpu(qos_req, cpu);
 		policy = cpufreq_cpu_get(cpu);
 		if (!policy) {
