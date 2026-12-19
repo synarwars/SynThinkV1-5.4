@@ -109,10 +109,13 @@ jobs:
           grep -q 'pwr->max_pwrlevel = min_t(unsigned int, 2' drivers/gpu/msm/kgsl_pwrctrl.c
           grep -q 'read_expire = (HZ * 50 + 999) / 1000' block/mq-deadline.c
           grep -q 'write_expire = (HZ * 200 + 999) / 1000' block/mq-deadline.c
-          grep -q 'return elevator_get(q, "mq-deadline", false);' block/blk-mq.c
+          grep -q 'return elevator_get(q, "mq-deadline", false);' block/elevator.c
           test -f arch/arm64/configs/vendor/xiaomi/beryllium.config
           test -f arch/arm64/configs/vendor/xiaomi/sdm845-common.config
           bash -n compile.sh
+          sh -n packaging/stress-profile/post-fs-data.sh
+          sh -n packaging/stress-profile/service.sh
+          test -f packaging/stress-profile/module.prop
 
       - name: Build NVT or FTS STRESS package
         run: |
