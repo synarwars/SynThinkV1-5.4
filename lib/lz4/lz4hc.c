@@ -58,6 +58,7 @@
 /*===    Dependency    ===*/
 #define LZ4_HC_STATIC_LINKING_ONLY
 #include "lz4hc.h"
+#include <linux/module.h>
 #include <limits.h>
 
 
@@ -2308,3 +2309,7 @@ char* LZ4_slideInputBufferHC(void* LZ4HC_Data)
     /* ugly conversion trick, required to evade (const char*) -> (char*) cast-qual warning :( */
     return (char*)(uptrval)bufferStart;
 }
+
+EXPORT_SYMBOL(LZ4_compress_HC);
+EXPORT_SYMBOL(LZ4_sizeofStateHC);
+EXPORT_SYMBOL(LZ4_compress_HC_extStateHC);
