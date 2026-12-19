@@ -2311,5 +2311,9 @@ char* LZ4_slideInputBufferHC(void* LZ4HC_Data)
 }
 
 EXPORT_SYMBOL(LZ4_compress_HC);
+EXPORT_SYMBOL(LZ4_resetStreamHC);
+EXPORT_SYMBOL(LZ4_loadDictHC);
+EXPORT_SYMBOL(LZ4_compress_HC_continue);
+EXPORT_SYMBOL(LZ4_saveDictHC);
 EXPORT_SYMBOL(LZ4_sizeofStateHC);
 EXPORT_SYMBOL(LZ4_compress_HC_extStateHC);
