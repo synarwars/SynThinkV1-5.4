@@ -45,7 +45,7 @@ jobs:
       SYNTHINK_OUT_DIR: out-stress
       SYNTHINK_NAME_SUFFIX: -STRESS
     steps:
-      - name: Checkout isolated STRESS branch
+      - name: Checkout exact experimental commit
         uses: actions/checkout@v4
         with:
           ref: ${{ github.sha }}
@@ -92,55 +92,13 @@ jobs:
           git clone --depth=1 https://github.com/osm0sis/AnyKernel3.git tools/AnyKernel3
           test -f tools/AnyKernel3/anykernel.sh
 
-      - name: Verify isolated build inputs
+      - name: Verify isolated profile inputs
         run: |
           test "$SYNTHINK_OUT_DIR" = out-stress
           test -f "$SYNTHINK_CONFIG_FRAGMENT"
           grep -qx 'CONFIG_SCHED_WALT=y' arch/arm64/configs/vendor/synthink_defconfig
           grep -qx 'CONFIG_CPU_FREQ_GOV_SCHEDUTIL=y' arch/arm64/configs/vendor/synthink_defconfig
-          grep -q '^\s*default 58
-          grep -qx 'CONFIG_ZRAM_WRITEBACK=y' "$SYNTHINK_CONFIG_FRAGMENT"
-          grep -qx 'CONFIG_MQ_IOSCHED_DEADLINE=y' "$SYNTHINK_CONFIG_FRAGMENT"
-          grep -q 'up_rate_limit_us = 1000' kernel/sched/cpufreq_schedutil.c
-          grep -q 'down_rate_limit_us = 10000' kernel/sched/cpufreq_schedutil.c
-          grep -q 'input_boost_ms = 80' kernel/sched/walt/cpu-boost.c
-          grep -q 'wake_boost_ms = 120' kernel/sched/walt/cpu-boost.c
-          grep -q 'qcom,initial-pwrlevel = <4>' arch/arm64/boot/dts/qcom/sdm845-gpu.dtsi
-          grep -q 'pwr->max_pwrlevel = min_t(unsigned int, 2' drivers/gpu/msm/kgsl_pwrctrl.c
-          grep -q 'read_expire = (HZ * 50 + 999) / 1000' block/mq-deadline.c
-          grep -q 'write_expire = (HZ * 200 + 999) / 1000' block/mq-deadline.c
-          grep -q 'return elevator_get(q, "mq-deadline", false);' block/blk-mq.c
-          test -f arch/arm64/configs/vendor/xiaomi/beryllium.config
-          test -f arch/arm64/configs/vendor/xiaomi/sdm845-common.config
-          bash -n compile.sh
-
-      - name: Build NVT or FTS STRESS package
-        run: |
-          set -e
-          if [ "${{ matrix.touch }}" = "NVT" ]; then
-            ./compile.sh --touch-nvt
-            ZIP_FILE="out-stress/zip/SynThinkV1-NVT-STRESS-OC805.zip"
-          else
-            ./compile.sh --touch-fts
-            ZIP_FILE="out-stress/zip/SynThinkV1-FTS-STRESS-OC805.zip"
-          fi
-          test -s "$ZIP_FILE"
-          unzip -t "$ZIP_FILE"
-          sha256sum "$ZIP_FILE" | tee "out-stress/zip/SHA256SUMS-${{ matrix.touch }}.txt"
-
-      - name: Upload separate STRESS artifact
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: SynThinkV1-${{ matrix.touch }}-STRESS
-          path: |
-            out-stress/zip/SynThinkV1-${{ matrix.touch }}-STRESS-OC805.zip
-            out-stress/zip/SHA256SUMS-${{ matrix.touch }}.txt
-            out-stress/build.log
-            out-stress/warning.log
-          if-no-files-found: warn
-          retention-days: 14
- drivers/gpu/msm/Kconfig
+          grep -q '^[[:space:]]*default 58$' drivers/gpu/msm/Kconfig
           grep -qx 'CONFIG_ZRAM_WRITEBACK=y' "$SYNTHINK_CONFIG_FRAGMENT"
           grep -qx 'CONFIG_MQ_IOSCHED_DEADLINE=y' "$SYNTHINK_CONFIG_FRAGMENT"
           grep -q 'up_rate_limit_us = 1000' kernel/sched/cpufreq_schedutil.c
