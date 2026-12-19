@@ -113,8 +113,9 @@ jobs:
           grep -q 'down_rate_limit_us = 10000' kernel/sched/cpufreq_schedutil.c
           grep -q 'input_boost_ms = 80' kernel/sched/walt/cpu-boost.c
           grep -q 'wake_boost_ms = 120' kernel/sched/walt/cpu-boost.c
-          grep -q 'qcom,initial-pwrlevel = <4>' arch/arm64/boot/dts/qcom/sdm845-gpu.dtsi
-          grep -q 'pwr->max_pwrlevel = min_t(unsigned int, 2' drivers/gpu/msm/kgsl_pwrctrl.c
+          grep -q 'qcom,initial-pwrlevel = <5>' arch/arm64/boot/dts/qcom/sdm845-gpu.dtsi
+          grep -q 'pwr->max_pwrlevel = 0;' drivers/gpu/msm/kgsl_pwrctrl.c
+          grep -q 'pwr->min_pwrlevel = pwr->num_pwrlevels - 2;' drivers/gpu/msm/kgsl_pwrctrl.c
           grep -Fq 'read_expire = (HZ * 50 + 999) / 1000' block/mq-deadline.c
           grep -Fq 'write_expire = (HZ * 200 + 999) / 1000' block/mq-deadline.c
           grep -q 'return elevator_get(q, "mq-deadline", false);' block/elevator.c
