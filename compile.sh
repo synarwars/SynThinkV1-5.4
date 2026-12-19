@@ -135,7 +135,7 @@ compute_kernel_name() {
 
 setup_make_args() {
     MAKE_ARGS=(
-        "O=out"
+        "O=${OUT_DIR}"
         "ARCH=${ARCH}"
         "SUBARCH=${SUBARCH}"
     )
