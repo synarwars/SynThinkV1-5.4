@@ -18,6 +18,8 @@ on:
       - 'block/**'
       - 'packaging/**'
       - 'drivers/scsi/ufs/**'
+      - 'lib/lz4/**'
+      - 'include/linux/lz4.h'
       - '.github/workflows/synthink-stress-build.yml'
 
 concurrency:
