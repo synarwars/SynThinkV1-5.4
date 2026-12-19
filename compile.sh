@@ -71,6 +71,12 @@ log_error()   { printf '\033[1;31m[x]\033[0m %s\n' "$*" >&2; }
 setup_toolchain() {
     log_step "Toolchain: ${TOOLCHAIN}"
 
+    if [[ "${MAKE_ARGS[0]}" != "O=${OUT_DIR}" ]]; then
+        log_error "Build output isolation mismatch: expected O=${OUT_DIR}, got ${MAKE_ARGS[0]}"
+        exit 1
+    fi
+    log_info "Isolated build output: ${OUT_DIR}"
+
     if [[ "$TOOLCHAIN" == "gcc" ]]; then
         if [[ ! -x "${TC_DIR}/bin/aarch64-none-linux-gnu-gcc" ]]; then
             log_error "GCC toolchain not found: ${TC_DIR}"
