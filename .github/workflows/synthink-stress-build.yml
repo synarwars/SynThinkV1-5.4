@@ -34,6 +34,7 @@ jobs:
       ARCH: arm64
       SUBARCH: arm64
       SYNTHINK_DEFCONFIG: vendor/synthink_defconfig
+      SYNTHINK_CONFIG_FRAGMENT: arch/arm64/configs/vendor/xiaomi/beryllium-stress.config
       SYNTHINK_TOOLCHAIN: clang
       SYNTHINK_OUT_DIR: out-stress
       SYNTHINK_NAME_SUFFIX: -STRESS
