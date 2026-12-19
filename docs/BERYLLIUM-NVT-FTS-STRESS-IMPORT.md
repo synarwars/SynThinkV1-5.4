@@ -31,21 +31,24 @@ Reference facts:
 - Input boost is enabled at initialization; previously the defaults were populated but the event handler remained disabled until a sysfs write.
 - Post-resume wake boost is implemented for 120 ms: LITTLE CPUs 0–3 = 1612800 kHz; BIG CPUs 4–7 = 2016000 kHz. The boost uses PM_POST_SUSPEND and combines with input floors through the existing freq-QoS request.
 - WALT and schedutil were already enabled in the target configuration.
-- Not yet implemented: screen-on minimum frequency floor/release and explicit top-app/system_server/background CPU placement. Target 5.4 does not provide the V1.4.9 schedtune symbols/implementation under the same names; do not claim schedtune placement is active.
+- `packaging/stress-profile/service.sh` applies a 1209600 kHz screen-on minimum (clamped to each policy maximum), saves/restores the original minimum when the display turns off, sets top-app to CPUs 4–7, background/system-background to CPUs 0–3, and attempts `system_server` affinity to CPUs 4–7.
+- These runtime controls are implemented in the bundled root module but still need device-side confirmation. Screen-state detection, cpuset paths and `taskset` availability depend on the active Android userspace.
+- Target 5.4 does not provide the V1.4.9 schedtune symbols/implementation under the same names; the cpuset/taskset mapping above is the target-native experiment, not a claim that schedtune itself is active.
 
 ### GPU
 - Target config has `CONFIG_QCOM_KGSL_IDLE_TIMEOUT=58`; Adreno-TZ is the selected governor.
 - `arch/arm64/boot/dts/qcom/sdm845-gpu.dtsi` sets `qcom,initial-pwrlevel = <4>` (commit `5166ba428f`).
 - KGSL bounds are set to `max_pwrlevel=2` and `min_pwrlevel=7`; wakeup maximum follows the max bound (commit `98fce900bfe2`). The target table's level 7 is the zero-frequency idle state.
 - The target KGSL implementation is retained; V1.4.9 KGSL source is not copied over a different 5.4 API.
-- Adrenoboost level 1 is not present in the V1.4.9 KGSL source audit and is not yet implemented in this target.
+- The runtime module writes AdrenoBoost level 1 only if an `adrenoboost` sysfs node exists. Neither the V1.4.9 KGSL source nor the target 5.4 KGSL tree exposes a confirmed implementation, so this remains unsupported unless that node is present at runtime.
 
 ### Memory
 - `drivers/block/zram/zram_drv.c`: default compressor changed to `lz4`; target already enables `CONFIG_CRYPTO_LZ4=y`.
 - `arch/arm64/configs/vendor/synthink_defconfig`: `CONFIG_ZRAM_WRITEBACK=y`.
 - ZSMALLOC and ZRAM were already enabled.
 - Target `mm/vmscan.c` default `vm_swappiness` is 60.
-- Writeback support is compiled in; runtime backing-device selection and writeback policy are not configured by this kernel change.
+- `packaging/stress-profile/post-fs-data.sh` explicitly sets swappiness to 60 and only attempts LZ4 selection before zram initialization; the kernel's default compressor is already LZ4.
+- Writeback support is compiled in; no backing device is assigned, to avoid selecting an arbitrary partition. Runtime writeback policy remains device-specific.
 
 ### Thermal
 - Thermal framework, TSENS, CPU/devfreq thermal, QTI thermal and low-limits support are present in the target.
@@ -57,6 +60,7 @@ Reference facts:
 - `block/mq-deadline.c`: read expiry = 50 ms; write expiry = 200 ms.
 - `CONFIG_MQ_IOSCHED_DEADLINE=y` is retained in the target configuration/fragment.
 - The target elevator default now prefers `mq-deadline` on multi-queue devices too, falling back to `none` only if mq-deadline is unavailable (commit `8e84c29392e3`).
+- `packaging/stress-profile/service.sh` reapplies the scheduler and 50/200 ms values when the corresponding sysfs nodes exist; device-side confirmation is still pending.
 
 ## Build-system repair and safeguards
 
@@ -64,6 +68,7 @@ Reference facts:
 - `.github/workflows/synthink-stress-build.yml` was rewritten as one valid NVT/FTS matrix workflow. Each matrix leg runs on its own runner and uploads its own artifact.
 - Workflow checks the isolated output directory, config fragment, toolchain inputs and shell syntax before building.
 - `compile.sh` fails if olddefconfig drops any required STRESS foundation: WALT, schedutil/default schedutil, KGSL timeout 58, ZRAM writeback, user-space thermal default, or MQ deadline.
+- `compile.sh` also bundles `packaging/stress-profile/` into each NVT/FTS ZIP. The AnyKernel installer copies it to the separate `/data/adb/modules/synthink-stress-profile` module ID when `/data/adb/modules` exists; it does not overwrite unrelated modules.
 - The regular `.github/workflows/synthink-build.yml` baseline workflow is not changed by this import.
 
 ## Commit ledger
@@ -85,6 +90,9 @@ Reference facts:
 - `b04cfadf026b23284b46060f6c49903e1f54a982` — resolve conflicting thermal default entries.
 - `7ec6d8068497cd1e1bad0610f7d9ac0a1f959171` — correct config-fragment note.
 - `6f83003a8c50ee5fef8920c4944da62fa0ebf42d` — fail build if required config is dropped.
+- `2193820c696b6ed5606c8081987bfb08f2f32573` — install the isolated STRESS runtime module from AnyKernel.
+- `c595b780ef31a46fb614c6baadb4561e36a50708` — bundle runtime module in the NVT/FTS ZIPs.
+- `256a207261df5a65b7350a9583f907022d4eac3a` — trigger the STRESS workflow when packaging changes.
 
 ## Validation status
 
@@ -93,10 +101,11 @@ Reference facts:
 - [x] CPU schedutil, input boost and post-resume wake boost changes recorded.
 - [x] GPU initial level and KGSL 2–7 power-level window recorded.
 - [x] Memory, thermal default and MQ-deadline 50/200 ms policy recorded.
+- [x] Runtime profile module added and bundled into both STRESS ZIPs (device-side behavior not yet verified).
 - [x] Broken duplicated build script and malformed workflow repaired.
 - [ ] CI build completed for NVT.
 - [ ] CI build completed for FTS.
 - [ ] ZIP integrity and SHA256 verified.
-- [ ] Runtime testing on device: boot, touch, DT2W, GPU, thermal, memory pressure, I/O latency and frame-time/stutter.
+- [ ] Runtime testing on device: boot, touch, DT2W, CPU floor/placement, wake boost, GPU, thermal, memory pressure, I/O latency and frame-time/stutter.
 
 Do not merge into `main` until both variants build and the device tests pass. Do not mark unimplemented wake boost, screen floors, task placement or GPU power-level controls as complete.
