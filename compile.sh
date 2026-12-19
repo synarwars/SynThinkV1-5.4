@@ -19,7 +19,7 @@ ARCH="${ARCH:-arm64}"
 SUBARCH="${SUBARCH:-arm64}"
 DEFCONFIG="${SYNTHINK_DEFCONFIG:-vendor/synthink_defconfig}"
 KERNEL_IMAGE="Image.gz-dtb"
-OUT_DIR="$KERNEL_DIR/out"
+OUT_DIR="${SYNTHINK_OUT_DIR:-$KERNEL_DIR/out}"
 ZIP_DIR="$OUT_DIR/zip"
 ANYKERNEL_DIR="$KERNEL_DIR/tools/AnyKernel3"
 
@@ -135,7 +135,7 @@ compute_kernel_name() {
 
 setup_make_args() {
     MAKE_ARGS=(
-        "O=out"
+        "O=${OUT_DIR}"
         "ARCH=${ARCH}"
         "SUBARCH=${SUBARCH}"
     )
