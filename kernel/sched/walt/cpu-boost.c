@@ -14,6 +14,7 @@
 #include <linux/time.h>
 #include <linux/sysfs.h>
 #include <linux/pm_qos.h>
+#include <linux/suspend.h>
 
 #include "qc_vas.h"
 
@@ -42,12 +43,15 @@ struct cpu_sync {
 	int cpu;
 	unsigned int input_boost_min;
 	unsigned int input_boost_freq;
+	unsigned int wake_boost_min;
+	unsigned int wake_boost_freq;
 };
 
 static DEFINE_PER_CPU(struct cpu_sync, sync_info);
 static struct workqueue_struct *cpu_boost_wq;
 
 static struct work_struct input_boost_work;
+static struct work_struct wake_boost_work;
 
 static bool input_boost_enabled;
 
@@ -57,6 +61,12 @@ show_one(input_boost_ms);
 store_one(input_boost_ms);
 cpu_boost_attr_rw(input_boost_ms);
 
+/* Beryllium STRESS profile: post-resume wake boost. */
+static unsigned int wake_boost_ms = 120;
+show_one(wake_boost_ms);
+store_one(wake_boost_ms);
+cpu_boost_attr_rw(wake_boost_ms);
+
 static unsigned int sched_boost_on_input;
 show_one(sched_boost_on_input);
 store_one(sched_boost_on_input);
@@ -65,6 +75,7 @@ cpu_boost_attr_rw(sched_boost_on_input);
 static bool sched_boost_active;
 
 static struct delayed_work input_boost_rem;
+static struct delayed_work wake_boost_rem;
 static u64 last_input_time;
 #define MIN_INPUT_INTERVAL (150 * USEC_PER_MSEC)
 
@@ -140,7 +151,7 @@ static void boost_adjust_notify(struct cpufreq_policy *policy)
 {
 	unsigned int cpu = policy->cpu;
 	struct cpu_sync *s = &per_cpu(sync_info, cpu);
-	unsigned int ib_min = s->input_boost_min;
+	unsigned int ib_min = max(s->input_boost_min, s->wake_boost_min);
 	struct freq_qos_request *req = &per_cpu(qos_req, cpu);
 	int ret;
 
@@ -239,6 +250,46 @@ static void do_input_boost(struct work_struct *work)
 	queue_delayed_work(cpu_boost_wq, &input_boost_rem,
 					msecs_to_jiffies(input_boost_ms));
 }
+
+static void do_wake_boost_rem(struct work_struct *work)
+{
+	unsigned int i;
+	struct cpu_sync *i_sync_info;
+
+	pr_debug("Resetting wake boost min for all CPUs\n");
+	for_each_possible_cpu(i) {
+		i_sync_info = &per_cpu(sync_info, i);
+		i_sync_info->wake_boost_min = 0;
+	}
+	update_policy_online();
+}
+
+static void do_wake_boost(struct work_struct *work)
+{
+	unsigned int i;
+	struct cpu_sync *i_sync_info;
+
+	cancel_delayed_work_sync(&wake_boost_rem);
+	for_each_possible_cpu(i) {
+		i_sync_info = &per_cpu(sync_info, i);
+		i_sync_info->wake_boost_min = i_sync_info->wake_boost_freq;
+	}
+	update_policy_online();
+	queue_delayed_work(cpu_boost_wq, &wake_boost_rem,
+				msecs_to_jiffies(wake_boost_ms));
+}
+
+static int cpuboost_pm_event(struct notifier_block *nb,
+			     unsigned long event, void *unused)
+{
+	if (event == PM_POST_SUSPEND && cpu_boost_wq)
+		queue_work(cpu_boost_wq, &wake_boost_work);
+	return NOTIFY_OK;
+}
+
+static struct notifier_block cpuboost_pm_notifier = {
+	.notifier_call = cpuboost_pm_event,
+};
 
 static void cpuboost_input_event(struct input_handle *handle,
 		unsigned int type, unsigned int code, int value)
@@ -344,12 +395,15 @@ int cpu_boost_init(void)
 
 	INIT_WORK(&input_boost_work, do_input_boost);
 	INIT_DELAYED_WORK(&input_boost_rem, do_input_boost_rem);
+	INIT_WORK(&wake_boost_work, do_wake_boost);
+	INIT_DELAYED_WORK(&wake_boost_rem, do_wake_boost_rem);
 
 	for_each_possible_cpu(cpu) {
 		s = &per_cpu(sync_info, cpu);
 		s->cpu = cpu;
 		/* Frequencies are kHz; keep each cluster inside its cpufreq policy. */
 		s->input_boost_freq = cpu < 4 ? 1612800 : (cpu < 8 ? 1766400 : 0);
+		s->wake_boost_freq = cpu < 4 ? 1612800 : (cpu < 8 ? 2016000 : 0);
 		req = &per_cpu(qos_req, cpu);
 		policy = cpufreq_cpu_get(cpu);
 		if (!policy) {
@@ -380,6 +434,10 @@ int cpu_boost_init(void)
 	if (ret)
 		pr_err("Failed to create input_boost_ms node: %d\n", ret);
 
+	ret = sysfs_create_file(cpu_boost_kobj, &wake_boost_ms_attr.attr);
+	if (ret)
+		pr_err("Failed to create wake_boost_ms node: %d\n", ret);
+
 	ret = sysfs_create_file(cpu_boost_kobj, &input_boost_freq_attr.attr);
 	if (ret)
 		pr_err("Failed to create input_boost_freq node: %d\n", ret);
@@ -390,5 +448,11 @@ int cpu_boost_init(void)
 		pr_err("Failed to create sched_boost_on_input node: %d\n", ret);
 
 	ret = input_register_handler(&cpuboost_input_handler);
+	if (ret)
+		pr_err("Failed to register input boost handler: %d\n", ret);
+
+	ret = register_pm_notifier(&cpuboost_pm_notifier);
+	if (ret)
+		pr_err("Failed to register wake boost PM notifier: %d\n", ret);
 	return 0;
 }
