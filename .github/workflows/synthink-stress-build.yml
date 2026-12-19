@@ -38,6 +38,7 @@ jobs:
       SYNTHINK_TOOLCHAIN: clang
       SYNTHINK_OUT_DIR: out-stress
       SYNTHINK_NAME_SUFFIX: -STRESS
+      SYNTHINK_CONFIG_FRAGMENT: arch/arm64/configs/vendor/xiaomi/beryllium-stress.config
     steps:
       - name: Checkout experimental branch
         uses: actions/checkout@v4
@@ -86,7 +87,94 @@ jobs:
           grep -q '^CONFIG_SCHED_WALT=y$' arch/arm64/configs/vendor/synthink_defconfig
           grep -q '^CONFIG_CPU_FREQ_GOV_SCHEDUTIL=y$' arch/arm64/configs/vendor/synthink_defconfig
           grep -q '^CONFIG_ZRAM=y$' arch/arm64/configs/vendor/synthink_defconfig
-          grep -q '^CONFIG_QCOM_KGSL_IDLE_TIMEOUT=58$' arch/arm64/configs/vendor/synthink_defconfig
+          grep -q '^CONFIG_QCOM_KGSL_IDLE_TIMEOUT=58
+          test -f arch/arm64/configs/vendor/xiaomi/beryllium.config
+          test -f arch/arm64/configs/vendor/xiaomi/sdm845-common.config
+      - name: Build isolated NVT or FTS package
+        run: |
+          set -e
+          if [ "${{ matrix.touch }}" = "NVT" ]; then
+            ./compile.sh --touch-nvt
+            ZIP_FILE="out-stress/zip/SynThinkV1-NVT-STRESS-OC805.zip"
+          else
+            ./compile.sh --touch-fts
+            ZIP_FILE="out-stress/zip/SynThinkV1-FTS-STRESS-OC805.zip"
+          fi
+          test -s "$ZIP_FILE"
+          unzip -t "$ZIP_FILE"
+          sha256sum "$ZIP_FILE" | tee "out-stress/zip/SHA256SUMS-${{ matrix.touch }}.txt"
+      - name: Upload STRESS artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: SynThinkV1-${{ matrix.touch }}-STRESS
+          path: |
+            out-stress/zip/*.zip
+            out-stress/zip/SHA256SUMS-*.txt
+            out-stress/build.log
+            out-stress/warning.log
+          if-no-files-found: warn
+          retention-days: 14
+ arch/arm64/configs/vendor/synthink_defconfig
+          test -f "$SYNTHINK_CONFIG_FRAGMENT"
+          grep -q '^CONFIG_ZRAM_WRITEBACK=y
+          test -f arch/arm64/configs/vendor/xiaomi/beryllium.config
+          test -f arch/arm64/configs/vendor/xiaomi/sdm845-common.config
+      - name: Build isolated NVT or FTS package
+        run: |
+          set -e
+          if [ "${{ matrix.touch }}" = "NVT" ]; then
+            ./compile.sh --touch-nvt
+            ZIP_FILE="out-stress/zip/SynThinkV1-NVT-STRESS-OC805.zip"
+          else
+            ./compile.sh --touch-fts
+            ZIP_FILE="out-stress/zip/SynThinkV1-FTS-STRESS-OC805.zip"
+          fi
+          test -s "$ZIP_FILE"
+          unzip -t "$ZIP_FILE"
+          sha256sum "$ZIP_FILE" | tee "out-stress/zip/SHA256SUMS-${{ matrix.touch }}.txt"
+      - name: Upload STRESS artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: SynThinkV1-${{ matrix.touch }}-STRESS
+          path: |
+            out-stress/zip/*.zip
+            out-stress/zip/SHA256SUMS-*.txt
+            out-stress/build.log
+            out-stress/warning.log
+          if-no-files-found: warn
+          retention-days: 14
+ "$SYNTHINK_CONFIG_FRAGMENT"
+          grep -q '^CONFIG_MQ_IOSCHED_DEADLINE=y
+          test -f arch/arm64/configs/vendor/xiaomi/beryllium.config
+          test -f arch/arm64/configs/vendor/xiaomi/sdm845-common.config
+      - name: Build isolated NVT or FTS package
+        run: |
+          set -e
+          if [ "${{ matrix.touch }}" = "NVT" ]; then
+            ./compile.sh --touch-nvt
+            ZIP_FILE="out-stress/zip/SynThinkV1-NVT-STRESS-OC805.zip"
+          else
+            ./compile.sh --touch-fts
+            ZIP_FILE="out-stress/zip/SynThinkV1-FTS-STRESS-OC805.zip"
+          fi
+          test -s "$ZIP_FILE"
+          unzip -t "$ZIP_FILE"
+          sha256sum "$ZIP_FILE" | tee "out-stress/zip/SHA256SUMS-${{ matrix.touch }}.txt"
+      - name: Upload STRESS artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: SynThinkV1-${{ matrix.touch }}-STRESS
+          path: |
+            out-stress/zip/*.zip
+            out-stress/zip/SHA256SUMS-*.txt
+            out-stress/build.log
+            out-stress/warning.log
+          if-no-files-found: warn
+          retention-days: 14
+ "$SYNTHINK_CONFIG_FRAGMENT"
           test -f arch/arm64/configs/vendor/xiaomi/beryllium.config
           test -f arch/arm64/configs/vendor/xiaomi/sdm845-common.config
       - name: Build isolated NVT or FTS package
