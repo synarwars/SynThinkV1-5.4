@@ -586,14 +586,23 @@ static int LZ4_compress_HC_extStateHC(
 	int maxDstSize,
 	int compressionLevel)
 {
-	LZ4HC_CCtx_internal *ctx = &((LZ4_streamHC_t *)state)->internal_donotuse;
+	LZ4HC_CCtx_internal *ctx;
 
-	if (((size_t)(state)&(sizeof(void *) - 1)) != 0) {
-		/* Error : state is not aligned
-		 * for pointers (32 or 64 bits)
-		 */
+	/* Reject invalid caller buffers before touching state or doing pointer math. */
+	if (!state || !src || !dst || srcSize < 0 ||
+	    srcSize > LZ4_MAX_INPUT_SIZE || maxDstSize < 0 ||
+	    maxDstSize > LZ4_compressBound(srcSize))
 		return 0;
+	if (srcSize == 0) {
+		if (maxDstSize < 1)
+			return 0;
+		dst[0] = 0;
+		return 1;
 	}
+	if (((size_t)state & (sizeof(void *) - 1)) != 0)
+		return 0;
+	ctx = &((LZ4_streamHC_t *)state)->internal_donotuse;
+
 
 	LZ4HC_init(ctx, (const BYTE *)src);
 
@@ -618,6 +627,8 @@ EXPORT_SYMBOL(LZ4_compress_HC);
  **************************************/
 void LZ4_resetStreamHC(LZ4_streamHC_t *LZ4_streamHCPtr, int compressionLevel)
 {
+	if (!LZ4_streamHCPtr)
+		return;
 	LZ4_streamHCPtr->internal_donotuse.base = NULL;
 	LZ4_streamHCPtr->internal_donotuse.compressionLevel = (unsigned int)compressionLevel;
 }
@@ -626,7 +637,14 @@ int LZ4_loadDictHC(LZ4_streamHC_t *LZ4_streamHCPtr,
 	const char *dictionary,
 	int dictSize)
 {
-	LZ4HC_CCtx_internal *ctxPtr = &LZ4_streamHCPtr->internal_donotuse;
+	LZ4HC_CCtx_internal *ctxPtr;
+
+	if (!LZ4_streamHCPtr || dictSize < 0 ||
+	    (dictSize > 0 && !dictionary))
+		return 0;
+	if (dictSize == 0)
+		dictionary = "";
+	ctxPtr = &LZ4_streamHCPtr->internal_donotuse;
 
 	if (dictSize > 64 * KB) {
 		dictionary += dictSize - 64 * KB;
@@ -672,7 +690,19 @@ static int LZ4_compressHC_continue_generic(
 	int maxOutputSize,
 	limitedOutput_directive limit)
 {
-	LZ4HC_CCtx_internal *ctxPtr = &LZ4_streamHCPtr->internal_donotuse;
+	LZ4HC_CCtx_internal *ctxPtr;
+
+	if (!LZ4_streamHCPtr || !source || !dest || inputSize < 0 ||
+	    inputSize > LZ4_MAX_INPUT_SIZE || maxOutputSize < 0 ||
+	    maxOutputSize > LZ4_compressBound(inputSize))
+		return 0;
+	if (inputSize == 0) {
+		if (maxOutputSize < 1)
+			return 0;
+		dest[0] = 0;
+		return 1;
+	}
+	ctxPtr = &LZ4_streamHCPtr->internal_donotuse;
 
 	/* auto - init if forgotten */
 	if (ctxPtr->base == NULL)
@@ -736,8 +766,16 @@ int LZ4_saveDictHC(
 	char *safeBuffer,
 	int dictSize)
 {
-	LZ4HC_CCtx_internal *const streamPtr = &LZ4_streamHCPtr->internal_donotuse;
-	int const prefixSize = (int)(streamPtr->end
+	LZ4HC_CCtx_internal *streamPtr;
+	int prefixSize;
+
+	if (!LZ4_streamHCPtr || dictSize < 0 ||
+	    (dictSize > 0 && !safeBuffer))
+		return 0;
+	streamPtr = &LZ4_streamHCPtr->internal_donotuse;
+	if (!streamPtr->base || !streamPtr->end)
+		return 0;
+	prefixSize = (int)(streamPtr->end
 		- (streamPtr->base + streamPtr->dictLimit));
 
 	if (dictSize > 64 * KB)
