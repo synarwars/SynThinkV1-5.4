@@ -97,6 +97,8 @@ jobs:
           set -eux
           test "$SYNTHINK_OUT_DIR" = out-stress
           test -f "$SYNTHINK_CONFIG_FRAGMENT"
+          grep -qx 'CONFIG_LTO_CLANG=y' arch/arm64/configs/vendor/synthink_defconfig
+          grep -qx 'CONFIG_THINLTO=y' arch/arm64/configs/vendor/synthink_defconfig
           grep -qx 'CONFIG_SCHED_WALT=y' arch/arm64/configs/vendor/synthink_defconfig
           grep -qx 'CONFIG_CPU_FREQ_GOV_SCHEDUTIL=y' arch/arm64/configs/vendor/synthink_defconfig
           grep -q '^[[:space:]]*default 58$' drivers/gpu/msm/Kconfig

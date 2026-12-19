@@ -440,6 +440,17 @@ generate_defconfig() {
             }
         done
     fi
+    if [[ "$TOOLCHAIN" == "clang" ]]; then
+        # Linux 5.4 names ThinLTO CONFIG_THINLTO; CONFIG_LTO_CLANG_THIN is a
+        # newer-tree symbol and is intentionally not injected into this tree.
+        local lto_required
+        for lto_required in "CONFIG_LTO=y" "CONFIG_LTO_CLANG=y" "CONFIG_THINLTO=y"; do
+            grep -qx "$lto_required" "$OUT_DIR/.config" || {
+                log_error "Required Clang LTO setting missing after Kconfig: $lto_required"
+                exit 1
+            }
+        done
+    fi
     log_success "Defconfig generated"
 }
 
