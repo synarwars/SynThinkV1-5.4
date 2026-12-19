@@ -59,6 +59,9 @@ extern void nvt_mp_proc_deinit(void);
 #endif
 
 struct nvt_ts_data *ts;
+#if WAKEUP_GESTURE
+static bool nvt_irq_wake_enabled;
+#endif
 
 #if BOOT_UPDATE_FIRMWARE
 static struct workqueue_struct *nvt_fwu_wq;
@@ -69,7 +72,7 @@ extern void Boot_Update_Firmware(struct work_struct *work);
 static int nvt_drm_notifier_callback(struct notifier_block *self, unsigned long event, void *data);
 #endif
 
-#if 0 // TODO: add doubleclick
+#if defined(CONFIG_DRM_PANEL) && defined(CONFIG_MACH_XIAOMI_SDM845)
 extern void dsi_panel_doubleclick_enable(bool on);
 #endif
 
@@ -2122,6 +2125,7 @@ return:
 static int32_t nvt_ts_suspend(struct device *dev)
 {
 	uint8_t buf[4] = {0};
+	int ret;
 #if MT_PROTOCOL_B
 	uint32_t i = 0;
 #endif
@@ -2153,7 +2157,13 @@ static int32_t nvt_ts_suspend(struct device *dev)
 	buf[1] = 0x13;
 	CTP_I2C_WRITE(ts->client, I2C_FW_Address, buf, 2);
 
-	enable_irq_wake(ts->client->irq);
+	if (!nvt_irq_wake_enabled) {
+		ret = enable_irq_wake(ts->client->irq);
+		if (!ret)
+			nvt_irq_wake_enabled = true;
+		else
+			NVT_ERR("Failed to enable touch IRQ wake: %d\n", ret);
+	}
 
 	NVT_LOG("Enabled touch wakeup gesture\n");
 
@@ -2209,6 +2219,7 @@ return:
 *******************************************************/
 static int32_t nvt_ts_resume(struct device *dev)
 {
+	int ret;
 	if (bTouchIsAwake) {
 		NVT_LOG("Touch is already resume\n");
 		return 0;
@@ -2216,7 +2227,13 @@ static int32_t nvt_ts_resume(struct device *dev)
 
 #if WAKEUP_GESTURE
 	/* Balance the wake reference acquired when entering gesture mode. */
-	disable_irq_wake(ts->client->irq);
+	if (nvt_irq_wake_enabled) {
+		ret = disable_irq_wake(ts->client->irq);
+		if (!ret)
+			nvt_irq_wake_enabled = false;
+		else
+			NVT_ERR("Failed to disable touch IRQ wake: %d\n", ret);
+	}
 #endif
 
 	mutex_lock(&ts->lock);
@@ -2286,7 +2303,7 @@ static int nvt_drm_notifier_callback(struct notifier_block *self, unsigned long 
 #if WAKEUP_GESTURE
 			if (ts->gesture_enabled) {
 				nvt_enable_reg(ts, true);
-#if 0
+#if defined(CONFIG_DRM_PANEL) && defined(CONFIG_MACH_XIAOMI_SDM845)
 				dsi_panel_doubleclick_enable(true);
 #endif
 			}
@@ -2298,7 +2315,7 @@ static int nvt_drm_notifier_callback(struct notifier_block *self, unsigned long 
 			NVT_LOG("event=%lu, *blank=%d\n", event, *blank);
 #if WAKEUP_GESTURE
 			if (ts->gesture_enabled) {
-#if 0
+#if defined(CONFIG_DRM_PANEL) && defined(CONFIG_MACH_XIAOMI_SDM845)
 				dsi_panel_doubleclick_enable(false);
 #endif
 				nvt_enable_reg(ts, false);
@@ -2319,6 +2336,7 @@ static const struct i2c_device_id nvt_ts_id[] = {
 
 #ifdef CONFIG_OF
 static struct of_device_id nvt_match_table[] = {
+	{ .compatible = "novatek,NVT-ts",},
 	{ .compatible = "novatek,NVT-ts_mi845",},
 	{ },
 };

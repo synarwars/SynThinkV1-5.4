@@ -51,6 +51,10 @@ jobs:
   build:
     runs-on: ubuntu-22.04
     timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      matrix:
+        touch_variant: [NVT, FTS]
     steps:
       - name: Checkout kernel source
         uses: actions/checkout@v4
@@ -139,38 +143,38 @@ jobs:
           ! grep -q '^CONFIG_THINLTO=y' out/.config
           grep -qx 'CONFIG_CLANG_VERSION=150007' out/.config
           grep -q '^CONFIG_CC_VERSION_TEXT="ZyC clang version 15\.0\.7' out/.config
-          ./compile.sh --touch-nvt --dirty
+          if [ "${{ matrix.touch_variant }}" = "NVT" ]; then
+            ./compile.sh --touch-nvt --dirty
+          else
+            ./compile.sh --touch-fts --dirty
+          fi
           grep -q -- '-- BakaSU version name:' out/build.log
-          cp out/build.log out/build-nvt.log
-          ./compile.sh --touch-fts --dirty
-          cp out/build.log out/build-fts.log
+          cp out/build.log "out/build-${{ matrix.touch_variant }}.log"
           test -s out/drivers/kernelsu/built-in.a
 
       - name: Verify flashable ZIP
         run: |
           set -e
-          for TOUCH in NVT FTS; do
-            ZIP_FILE="out/zip/SynThinkV1-${TOUCH}-OC805.zip"
-            test -s "$ZIP_FILE"
-            unzip -t "$ZIP_FILE"
-            unzip -p "$ZIP_FILE" anykernel.sh | grep -qx "kernel.string=SynThinkV1-${TOUCH} by @synarwars"
-            unzip -p "$ZIP_FILE" anykernel.sh | grep -qx "device.name1=beryllium"
-            unzip -p "$ZIP_FILE" anykernel.sh | grep -qx "BLOCK=/dev/block/bootdevice/by-name/boot;"
-            unzip -p "$ZIP_FILE" anykernel.sh | grep -qx "IS_SLOT_DEVICE=0;"
-          done
-          sha256sum out/zip/SynThinkV1-{NVT,FTS}-OC805.zip | tee out/zip/SHA256SUMS.txt
+          TOUCH="${{ matrix.touch_variant }}"
+          ZIP_FILE="out/zip/SynThinkV1-${TOUCH}-OC805.zip"
+          test -s "$ZIP_FILE"
+          unzip -t "$ZIP_FILE"
+          unzip -p "$ZIP_FILE" anykernel.sh | grep -qx "kernel.string=SynThinkV1-${TOUCH} by @synarwars"
+          unzip -p "$ZIP_FILE" anykernel.sh | grep -qx "device.name1=beryllium"
+          unzip -p "$ZIP_FILE" anykernel.sh | grep -qx "BLOCK=/dev/block/bootdevice/by-name/boot;"
+          unzip -p "$ZIP_FILE" anykernel.sh | grep -qx "IS_SLOT_DEVICE=0;"
+          sha256sum "$ZIP_FILE" | tee out/zip/SHA256SUMS.txt
 
       - name: Upload recovery ZIP and build logs
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: SynThinkV1-beryllium-build
+          name: SynThinkV1-beryllium-${{ matrix.touch_variant }}-build
           path: |
             out/zip/*.zip
             out/zip/SHA256SUMS.txt
             out/build.log
-            out/build-nvt.log
-            out/build-fts.log
+            out/build-${{ matrix.touch_variant }}.log
             out/warning.log
           if-no-files-found: warn
           retention-days: 14
