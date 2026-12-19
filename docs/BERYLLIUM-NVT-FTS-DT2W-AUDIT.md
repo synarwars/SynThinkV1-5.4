@@ -40,16 +40,32 @@ Its current DRM notifier routes display blank/unblank events to the FTS suspend/
 
 The target DSI panel structure has no verified, live panel registration for the previously proposed global DT2W panel pointer. A helper that only writes through an unassigned global pointer is a no-op. Do not merge that implementation as a fix.
 
-## Status requested for tracking
+## Reference fixes to carry into this repository
 
-| Item | Status |
-|---|---|
-| Bootanimation | Done |
-| Blackscreen | Done |
-| DT2W NVT | Not fixed |
-| DT2W FTS | Not fixed |
-| Stuttering | Not fixed |
-| Other components | Not fixed |
+- **SynThink-5.4 Actions #203:** reference implementation for the NVT and FTS DT2W paths. The run has two independent jobs, `build (NVT)` and `build (FTS)`; the target workflow is now changed to the same separate NVT/FTS CI matrix rather than building both variants into one job/artifact.
+- **Akedore Beryllium:** reference for the FTS touch/input recovery issue (FTS controller could not register/respond to touch) and the Beryllium DSI panel-hold sequence. Akedore is not the source of FTS driver changes; FTS driver changes remain sourced from SynThink-5.4 #203.
+- The two variants must stay isolated at DTS selection and packaging. A successful compile/archive check is not proof that the physical panel accepts touch or that DT2W wakes the screen.
+
+## Repository status
+
+| Item | Status | Notes |
+|---|---|---|
+| Bootanimation | Done | Preserve; do not modify in NVT/FTS work. |
+| Blackscreen | Done | Preserve; do not modify display/boot path in NVT/FTS work. |
+| NVT implementation | In progress | Use SynThink-5.4 #203 + Akedore Beryllium reference only for relevant NVT/panel-hold behavior. |
+| FTS implementation | In progress | FTS driver source from SynThink-5.4 #203; Akedore reference only for the FTS no-touch recovery/panel-hold behavior. |
+| DT2W NVT | Not device-verified | Source/build work is not enough to mark fixed. |
+| DT2W FTS | Not device-verified | Source/build work is not enough to mark fixed. |
+| Stuttering | Not fixed | Out of scope for this NVT/FTS implementation pass. |
+| Other components | Not fixed / not in scope | Do not add unrelated changes. |
+
+## Build separation
+
+- Workflow: `.github/workflows/synthink-build.yml`
+- Matrix: `NVT` and `FTS`, each on its own runner/build job.
+- NVT job runs only `./compile.sh --touch-nvt --dirty` and verifies only the NVT ZIP.
+- FTS job runs only `./compile.sh --touch-fts --dirty` and verifies only the FTS ZIP.
+- Artifacts are named separately per variant; no combined NVT+FTS ZIP is produced by this workflow.
 
 ## Next implementation gates
 
