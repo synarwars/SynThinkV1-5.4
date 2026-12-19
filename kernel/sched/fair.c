@@ -2904,7 +2904,11 @@ static inline void
 dequeue_load_avg(struct cfs_rq *cfs_rq, struct sched_entity *se) { }
 #endif
 
+#ifdef CONFIG_SCHED_BORE
 void reweight_entity(struct cfs_rq *cfs_rq, struct sched_entity *se,
+#else
+static void reweight_entity(struct cfs_rq *cfs_rq, struct sched_entity *se,
+#endif
 			    unsigned long weight, unsigned long runnable)
 {
 	if (se->on_rq) {
