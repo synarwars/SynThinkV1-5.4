@@ -3,7 +3,7 @@ name: SynThinkV1 beryllium build
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, experiment/beryllium-nvt-fts-stress]
     paths:
       - 'arch/arm64/configs/vendor/synthink_defconfig'
       - 'compile.sh'
