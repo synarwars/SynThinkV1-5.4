@@ -26,6 +26,9 @@
 #include <linux/input/mt.h>
 #include <linux/of_gpio.h>
 #include <linux/of_irq.h>
+#if defined(CONFIG_MACH_XIAOMI_SDM845) && WAKEUP_GESTURE
+#include <linux/regulator/consumer.h>
+#endif
 #include <dt-bindings/interrupt-controller/arm-gic.h>
 
 #if defined(CONFIG_DRM_PANEL)
@@ -85,6 +88,10 @@ static struct drm_panel *active_panel;
 #if BOOT_UPDATE_FIRMWARE
 static struct workqueue_struct *nvt_fwu_wq;
 extern void Boot_Update_Firmware(struct work_struct *work);
+#endif
+
+#if defined(CONFIG_MACH_XIAOMI_SDM845) && WAKEUP_GESTURE
+extern void dsi_panel_doubleclick_enable(bool on);
 #endif
 
 #if defined(CONFIG_DRM_PANEL)
@@ -1918,6 +1925,82 @@ static void nvt_parse_dt(struct device *dev)
  * return:
  *     Executive outcomes. 0---succeed. not 0---failed.
  *******************************************************/
+#if defined(CONFIG_MACH_XIAOMI_SDM845) && WAKEUP_GESTURE
+/*
+ * Beryllium's NVT controller shares the touch/display power rails. Keep
+ * explicit regulator references while the gesture engine is armed so the
+ * display's normal power-off sequence cannot remove touch power.
+ */
+static int nvt_get_regulators(struct nvt_ts_data *ts)
+{
+	ts->vddio_reg = devm_regulator_get(&ts->client->dev, "vddio");
+	if (IS_ERR(ts->vddio_reg))
+		return PTR_ERR(ts->vddio_reg);
+
+	ts->lab_reg = devm_regulator_get(&ts->client->dev, "lab");
+	if (IS_ERR(ts->lab_reg))
+		return PTR_ERR(ts->lab_reg);
+
+	ts->ibb_reg = devm_regulator_get(&ts->client->dev, "ibb");
+	if (IS_ERR(ts->ibb_reg))
+		return PTR_ERR(ts->ibb_reg);
+
+	return 0;
+}
+
+static int nvt_enable_reg(struct nvt_ts_data *ts, bool enable)
+{
+	int ret;
+
+	if (enable) {
+		if (ts->dt2w_power_held)
+			return 0;
+
+		ret = regulator_enable(ts->vddio_reg);
+		if (ret)
+			return ret;
+
+		ret = regulator_enable(ts->lab_reg);
+		if (ret)
+			goto disable_vddio;
+
+		ret = regulator_enable(ts->ibb_reg);
+		if (ret)
+			goto disable_lab;
+
+		ts->dt2w_power_held = true;
+		return 0;
+	}
+
+	if (!ts->dt2w_power_held)
+		return 0;
+
+	ret = regulator_disable(ts->ibb_reg);
+	if (ret)
+		return ret;
+	ret = regulator_disable(ts->lab_reg);
+	if (ret) {
+		regulator_enable(ts->ibb_reg);
+		return ret;
+	}
+	ret = regulator_disable(ts->vddio_reg);
+	if (ret) {
+		regulator_enable(ts->lab_reg);
+		regulator_enable(ts->ibb_reg);
+		return ret;
+	}
+
+	ts->dt2w_power_held = false;
+	return 0;
+
+disable_lab:
+	regulator_disable(ts->lab_reg);
+disable_vddio:
+	regulator_disable(ts->vddio_reg);
+	return ret;
+}
+#endif
+
 static int nvt_gpio_config(struct nvt_ts_data *ts)
 {
 	int32_t ret = 0;
@@ -2876,6 +2959,13 @@ static int32_t nvt_ts_probe(struct i2c_client *client,
 
 	//---parse dts---
 	nvt_parse_dt(&client->dev);
+#if defined(CONFIG_MACH_XIAOMI_SDM845) && WAKEUP_GESTURE
+	ret = nvt_get_regulators(ts);
+	if (ret) {
+		NVT_ERR("failed to acquire DT2W touch regulators: %d\\n", ret);
+		return ret;
+	}
+#endif
 
 	//---check i2c func.---
 	if (!i2c_check_functionality(client->adapter, I2C_FUNC_I2C)) {
@@ -3245,16 +3335,28 @@ static int nvt_drm_notifier_callback(struct notifier_block *self,
 
 	blank = evdata->data;
 
-	if (event == DRM_PANEL_EARLY_EVENT_BLANK) {
-		if (*blank == DRM_PANEL_BLANK_POWERDOWN) {
-			NVT_LOG("event=%lu, *blank=%d\n", event, *blank);
-			nvt_ts_suspend(&ts->client->dev);
+	if (event == DRM_PANEL_EARLY_EVENT_BLANK &&
+			*blank == DRM_PANEL_BLANK_POWERDOWN) {
+		NVT_LOG("event=%lu, *blank=%d\\n", event, *blank);
+#if defined(CONFIG_MACH_XIAOMI_SDM845) && WAKEUP_GESTURE
+		if (!nvt_enable_reg(ts, true)) {
+			dsi_panel_doubleclick_enable(true);
+		} else {
+			NVT_ERR("failed to hold NVT touch regulators for DT2W\\n");
 		}
-	} else if (event == DRM_PANEL_EVENT_BLANK) {
-		if (*blank == DRM_PANEL_BLANK_UNBLANK) {
-			NVT_LOG("event=%lu, *blank=%d\n", event, *blank);
-			nvt_ts_resume(&ts->client->dev);
+#endif
+		nvt_ts_suspend(&ts->client->dev);
+	} else if (event == DRM_PANEL_EVENT_BLANK &&
+			*blank == DRM_PANEL_BLANK_UNBLANK) {
+		NVT_LOG("event=%lu, *blank=%d\\n", event, *blank);
+#if defined(CONFIG_MACH_XIAOMI_SDM845) && WAKEUP_GESTURE
+		if (ts->dt2w_power_held) {
+			dsi_panel_doubleclick_enable(false);
+			if (nvt_enable_reg(ts, false))
+				NVT_ERR("failed to release NVT DT2W regulator references\\n");
 		}
+#endif
+		nvt_ts_resume(&ts->client->dev);
 	}
 
 	return 0;
