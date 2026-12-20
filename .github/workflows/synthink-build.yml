@@ -133,10 +133,10 @@ jobs:
           grep -q 'beryllium_ts_release: beryllium_ts_release' arch/arm64/boot/dts/xiaomi/beryllium/beryllium-p0-pinctrl.dtsi
           grep -q -- '--touch-nvt' compile.sh
           grep -q -- '--touch-fts' compile.sh
-          grep -qx 'CONFIG_LTO_NONE=y' out/.config
-          ! grep -q '^CONFIG_LTO=y' out/.config
-          ! grep -q '^CONFIG_LTO_CLANG=y' out/.config
-          ! grep -q '^CONFIG_THINLTO=y' out/.config
+          grep -qx 'CONFIG_LTO=y' out/.config
+          grep -qx 'CONFIG_LTO_CLANG=y' out/.config
+          grep -qx 'CONFIG_THINLTO=y' out/.config
+          ! grep -q '^CONFIG_LTO_NONE=y' out/.config
           grep -qx 'CONFIG_CLANG_VERSION=150007' out/.config
           grep -q '^CONFIG_CC_VERSION_TEXT="ZyC clang version 15\.0\.7' out/.config
           ./compile.sh --touch-nvt --dirty
