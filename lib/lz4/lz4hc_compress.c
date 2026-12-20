@@ -12,16 +12,14 @@ static int LZ4_compressBound(int isize)
 #include "upstream/lz4hc.c"
 #include "lz4_kernel_api.h"
 
-/* Kernel ABI workspace sizes used by the crypto LZ4HC wrapper. */
-#include <linux/lz4.h>
-
 #include <linux/bug.h>
 #include <linux/export.h>
 #include <linux/module.h>
 
 static_assert(sizeof(LZ4_streamHC_t) == LZ4_STREAMHC_MINSIZE);
-static_assert(LZ4_STREAMHC_MINSIZE == LZ4HC_MEM_COMPRESS);
-static_assert(LZ4_STREAMHC_EXTSIZE == LZ4HC_MEM_COMPRESS_OPT);
+/* Match the legacy kernel LZ4HC workspace ABI. */
+static_assert(LZ4_STREAMHC_MINSIZE == 262200);
+static_assert(LZ4_STREAMHC_EXTSIZE == 327784);
 
 static size_t lz4hc_state_size(int level)
 {
