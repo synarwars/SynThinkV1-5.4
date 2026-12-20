@@ -12,6 +12,9 @@ static int LZ4_compressBound(int isize)
 #include "upstream/lz4hc.c"
 #include "lz4_kernel_api.h"
 
+/* Kernel ABI workspace sizes used by the crypto LZ4HC wrapper. */
+#include <linux/lz4.h>
+
 #include <linux/bug.h>
 #include <linux/export.h>
 #include <linux/module.h>
