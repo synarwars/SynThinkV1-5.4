@@ -56,54 +56,24 @@ apply_cpu_governor() {
     write_node "$boost/wake_boost_ms" 120
 }
 
-apply_screen_floor() {
-    if screen_state; then
-        state=on
-    else
-        state=off
-    fi
-
-    for policy in /sys/devices/system/cpu/cpufreq/policy*; do
-        [ -d "$policy" ] || continue
-        name=$(basename "$policy")
-        min_node="$policy/scaling_min_freq"
-        max_node="$policy/scaling_max_freq"
-        [ -r "$min_node" ] && [ -r "$max_node" ] || continue
-        saved="$ORIG/$name.min"
-        if [ ! -f "$saved" ]; then
-            cat "$min_node" > "$saved" 2>/dev/null
-        fi
-
-        if [ "$state" = "on" ]; then
-            max_freq=$(cat "$max_node" 2>/dev/null)
-            floor=1209600
-            case "$max_freq" in
-                ''|*[!0-9]*) continue ;;
-            esac
-            # A thermal/policy cap below the requested floor wins: do not
-            # raise the minimum to the thermally reduced maximum.
-            if [ "$max_freq" -lt "$floor" ]; then
-                original=$(cat "$saved" 2>/dev/null)
-                write_node "$min_node" "$original"
-                continue
-            fi
-            write_node "$min_node" "$floor"
-        elif [ -r "$saved" ]; then
-            original=$(cat "$saved" 2>/dev/null)
-            write_node "$min_node" "$original"
-        fi
-    done
-    [ "$state" = "$LAST_SCREEN_STATE" ] || log "screen=$state CPU floor updated"
-    LAST_SCREEN_STATE="$state"
-}
-
 apply_gpu() {
     gpu=/sys/class/kgsl/kgsl-3d0
     [ -d "$gpu" ] || return
-    # Beryllium 4.9 active range: level 0 is maximum, level 6 is
-    # the lowest active level; level 7 is the zero-frequency idle sentinel.
+    # Keep the full active range exposed by the selected GPU power table.
+    # num_pwrlevels excludes the zero-frequency idle sentinel in this KGSL tree.
     write_node "$gpu/max_pwrlevel" 0
-    write_node "$gpu/min_pwrlevel" 6
+    if [ -r "$gpu/num_pwrlevels" ]; then
+        num_levels=$(cat "$gpu/num_pwrlevels" 2>/dev/null)
+        case "$num_levels" in
+            ''|*[!0-9]*) ;;
+            *)
+                if [ "$num_levels" -gt 1 ]; then
+                    lowest_active=$((num_levels - 1))
+                    write_node "$gpu/min_pwrlevel" "$lowest_active"
+                fi
+                ;;
+        esac
+    fi
     write_node "$gpu/bus_split" 0
     write_node "$gpu/devfreq/governor" msm-adreno-tz
     write_node "$gpu/idle_timeout" 58
@@ -163,10 +133,9 @@ apply_cpuset() {
 }
 
 LAST_SCREEN_STATE=""
-log "starting Beryllium STRESS runtime profile"
+log "starting Beryllium STRESS runtime profile (no forced CPU floor; dynamic GPU active range)"
 while true; do
     apply_cpu_governor
-    apply_screen_floor
     apply_gpu
     apply_memory
     apply_io
