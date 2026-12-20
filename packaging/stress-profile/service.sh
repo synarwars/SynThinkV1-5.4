@@ -1,8 +1,6 @@
 #!/system/bin/sh
 MODDIR=${0%/*}
 LOG=/data/adb/synthink-stress-profile.log
-ORIG="$MODDIR/.original"
-mkdir -p "$ORIG"
 
 log() {
     echo "[service] $*" >> "$LOG"
@@ -13,21 +11,6 @@ write_node() {
     value="$2"
     [ -w "$node" ] || return 1
     echo "$value" > "$node" 2>/dev/null
-}
-
-screen_state() {
-    if [ -r /sys/class/graphics/fb0/blank ]; then
-        blank=$(cat /sys/class/graphics/fb0/blank 2>/dev/null)
-        [ "$blank" = "0" ] && return 0
-        return 1
-    fi
-    if dumpsys power 2>/dev/null | grep -q 'Display Power: state=ON'; then
-        return 0
-    fi
-    if dumpsys display 2>/dev/null | grep -q 'mScreenState=ON'; then
-        return 0
-    fi
-    return 1
 }
 
 apply_cpu_governor() {
