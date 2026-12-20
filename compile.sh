@@ -421,7 +421,9 @@ generate_defconfig() {
             "CONFIG_ZSMALLOC=y" \
             "CONFIG_ZRAM=y" \
             "CONFIG_ZRAM_WRITEBACK=y" \
-            "CONFIG_CRYPTO_LZ4=y" \
+            "CONFIG_CRYPTO_LZ4=y"
+            "CONFIG_CRYPTO_LZ4HC=y" \
+            "CONFIG_LZ4HC_COMPRESS=y" \
             "CONFIG_THERMAL=y" \
             "CONFIG_THERMAL_WRITABLE_TRIPS=y" \
             "CONFIG_THERMAL_DEFAULT_GOV_USER_SPACE=y" \
