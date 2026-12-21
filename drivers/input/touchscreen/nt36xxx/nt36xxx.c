@@ -2962,7 +2962,7 @@ static int32_t nvt_ts_probe(struct i2c_client *client,
 #if defined(CONFIG_MACH_XIAOMI_SDM845) && WAKEUP_GESTURE
 	ret = nvt_get_regulators(ts);
 	if (ret) {
-		NVT_ERR("failed to acquire DT2W touch regulators: %d\\n", ret);
+		NVT_ERR("failed to acquire DT2W touch regulators: %d\n", ret);
 		return ret;
 	}
 #endif
@@ -3216,14 +3216,14 @@ static int32_t nvt_ts_suspend(struct device *dev)
 			msleep(5);
 		}
 		if (ret != 1) {
-			NVT_ERR("failed to enter wakeup gesture mode after retries: %d\\n", ret);
+			NVT_ERR("failed to enter wakeup gesture mode after retries: %d\n", ret);
 		} else if (!ts->irq_wake_enabled) {
 			ret = enable_irq_wake(ts->client->irq);
 			if (!ret)
 				ts->irq_wake_enabled = true;
 			else
-				NVT_ERR("enable_irq_wake failed: %d\\n", ret);
-			NVT_LOG("Enabled touch wakeup gesture (command accepted)\\n");
+				NVT_ERR("enable_irq_wake failed: %d\n", ret);
+			NVT_LOG("Enabled touch wakeup gesture (command accepted)\n");
 		}
 	}
 
@@ -3353,23 +3353,23 @@ static int nvt_drm_notifier_callback(struct notifier_block *self,
 
 	if (event == DRM_PANEL_EARLY_EVENT_BLANK &&
 			*blank == DRM_PANEL_BLANK_POWERDOWN) {
-		NVT_LOG("event=%lu, *blank=%d\\n", event, *blank);
+		NVT_LOG("event=%lu, *blank=%d\n", event, *blank);
 #if defined(CONFIG_MACH_XIAOMI_SDM845) && WAKEUP_GESTURE
 		if (!nvt_enable_reg(ts, true)) {
 			dsi_panel_doubleclick_enable(true);
 		} else {
-			NVT_ERR("failed to hold NVT touch regulators for DT2W\\n");
+			NVT_ERR("failed to hold NVT touch regulators for DT2W\n");
 		}
 #endif
 		nvt_ts_suspend(&ts->client->dev);
 	} else if (event == DRM_PANEL_EVENT_BLANK &&
 			*blank == DRM_PANEL_BLANK_UNBLANK) {
-		NVT_LOG("event=%lu, *blank=%d\\n", event, *blank);
+		NVT_LOG("event=%lu, *blank=%d\n", event, *blank);
 #if defined(CONFIG_MACH_XIAOMI_SDM845) && WAKEUP_GESTURE
 		if (ts->dt2w_power_held) {
 			dsi_panel_doubleclick_enable(false);
 			if (nvt_enable_reg(ts, false))
-				NVT_ERR("failed to release NVT DT2W regulator references\\n");
+				NVT_ERR("failed to release NVT DT2W regulator references\n");
 		}
 #endif
 		nvt_ts_resume(&ts->client->dev);
