@@ -12,7 +12,7 @@ write_node() {
     [ -w "$node" ] || return 1
     current=$(cat "$node" 2>/dev/null)
     [ "$current" = "$value" ] && return 0
-    printf '%s\\n' "$value" > "$node" 2>/dev/null
+    printf '%s\n' "$value" > "$node" 2>/dev/null
 }
 
 apply_cpu_governor() {
@@ -107,9 +107,17 @@ apply_cpuset() {
             thread_name=$(cat "$task/comm" 2>/dev/null)
             case "$thread_name" in
                 android.ui|InputDispatcher|InputReader|android.display|android.anim)
-                    # Avoid re-enrolling the same thread and resetting its
-                    # affinity on every watchdog pass.
-                    if grep -q ':cpuset:/top-app
+                    # Do not re-enroll threads already in top-app.
+                    if grep -q ':cpuset:/top-app$' "$task/cgroup" 2>/dev/null; then
+                        continue
+                    fi
+                    # Move the individual TID first: taskset alone cannot
+                    # escape the CPU mask imposed by the foreground cpuset.
+                    if echo "$tid" > "$top_tasks" 2>/dev/null; then
+                        if command -v taskset >/dev/null 2>&1; then
+                            taskset -p 0xf0 "$tid" >/dev/null 2>&1
+                        fi
+                    fi
                     ;;
             esac
         done
@@ -130,31 +138,5 @@ while true; do
     apply_cpu_governor
     apply_gpu
     apply_memory
-    sleep 5
-done
- "$task/cgroup" 2>/dev/null; then
-                        continue
-                    fi
-                    # Move the individual TID first: taskset alone cannot
-                    # escape the CPU mask imposed by the foreground cpuset.
-                    if echo "$tid" > "$top_tasks" 2>/dev/null; then
-                        if command -v taskset >/dev/null 2>&1; then
-                            taskset -p 0xf0 "$tid" >/dev/null 2>&1
-                        fi
-                    fi
-                    ;;
-            esac
-        done
-    done
-}
-
-LAST_SCREEN_STATE=""
-log "starting Beryllium STRESS runtime profile (no forced CPU floor; dynamic GPU active range)"
-while true; do
-    apply_cpu_governor
-    apply_gpu
-    apply_memory
-    apply_io
-    apply_cpuset
     sleep 5
 done
