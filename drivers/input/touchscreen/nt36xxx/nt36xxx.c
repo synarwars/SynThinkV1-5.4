@@ -3199,17 +3199,33 @@ static int32_t nvt_ts_suspend(struct device *dev)
 	//---write command to enter "wakeup gesture mode"---
 	buf[0] = EVENT_MAP_HOST_CMD;
 	buf[1] = 0x13;
-	CTP_I2C_WRITE(ts->client, I2C_FW_Address, buf, 2);
+	/*
+	 * Some Beryllium panels need the gesture command retried after the
+	 * display blank transition. Do not arm IRQ wake unless the controller
+	 * accepted the command; otherwise an all-0xFF report can masquerade as
+	 * a gesture interrupt while the controller is not in gesture mode.
+	 */
+	{
+		int retry;
 
-	if (!ts->irq_wake_enabled) {
-		ret = enable_irq_wake(ts->client->irq);
-		if (!ret)
-			ts->irq_wake_enabled = true;
-		else
-			NVT_ERR("enable_irq_wake failed: %d\n", ret);
+		ret = -EIO;
+		for (retry = 0; retry < 3; retry++) {
+			ret = CTP_I2C_WRITE(ts->client, I2C_FW_Address, buf, 2);
+			if (ret == 1)
+				break;
+			msleep(5);
+		}
+		if (ret != 1) {
+			NVT_ERR("failed to enter wakeup gesture mode after retries: %d\\n", ret);
+		} else if (!ts->irq_wake_enabled) {
+			ret = enable_irq_wake(ts->client->irq);
+			if (!ret)
+				ts->irq_wake_enabled = true;
+			else
+				NVT_ERR("enable_irq_wake failed: %d\\n", ret);
+			NVT_LOG("Enabled touch wakeup gesture (command accepted)\\n");
+		}
 	}
-
-	NVT_LOG("Enabled touch wakeup gesture\n");
 
 #else // WAKEUP_GESTURE
 	//---write command to enter "deep sleep mode"---
