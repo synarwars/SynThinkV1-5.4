@@ -44,8 +44,8 @@ apply_cpu_governor() {
 apply_gpu() {
     gpu=/sys/class/kgsl/kgsl-3d0
     [ -d "$gpu" ] || return
-    # Keep the full active range exposed by the selected GPU power table.
-    # num_pwrlevels excludes the zero-frequency idle sentinel in this KGSL tree.
+    # Match KGSL's Beryllium active range: the final power-table entry is
+    # the idle sentinel, so the lowest active index is num_pwrlevels - 2.
     write_node "$gpu/max_pwrlevel" 0
     if [ -r "$gpu/num_pwrlevels" ]; then
         num_levels=$(cat "$gpu/num_pwrlevels" 2>/dev/null)
@@ -53,7 +53,7 @@ apply_gpu() {
             ''|*[!0-9]*) ;;
             *)
                 if [ "$num_levels" -gt 1 ]; then
-                    lowest_active=$((num_levels - 1))
+                    lowest_active=$((num_levels - 2))
                     write_node "$gpu/min_pwrlevel" "$lowest_active"
                 fi
                 ;;
