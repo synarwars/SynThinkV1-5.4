@@ -19,6 +19,7 @@ on:
       - 'arch/arm64/boot/dts/qcom/**'
       - 'arch/arm64/boot/dts/xiaomi/beryllium/**'
       - 'drivers/input/touchscreen/focaltech_touch_mi/**'
+      - 'drivers/input/touchscreen/focaltech_touch/**'
       - 'drivers/input/touchscreen/nt36xxx/**'
       - 'drivers/input/touchscreen/nt36xxx_los/**'
       - 'drivers/input/touchscreen/Makefile'
