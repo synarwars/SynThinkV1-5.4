@@ -39,21 +39,23 @@ apply_cpu_governor() {
     write_node "$boost/input_boost_ms" 120
     write_node "$boost/input_boost_freq" "0:1612800 1:1612800 2:1612800 3:1612800 4:2092800 5:2092800 6:2092800 7:2092800"
     write_node "$boost/wake_boost_ms" 120
+    # Allow input-triggered tasks to migrate promptly onto the BIG cluster.
+    write_node "$boost/sched_boost_on_input" 1
 }
 
 apply_gpu() {
     gpu=/sys/class/kgsl/kgsl-3d0
     [ -d "$gpu" ] || return
     # Match KGSL's Beryllium active range: the final power-table entry is
-    # the idle sentinel, so the lowest active index is num_pwrlevels - 2.
+    # the idle sentinel, so keep one step above the lowest active level during interactive use.
     write_node "$gpu/max_pwrlevel" 0
     if [ -r "$gpu/num_pwrlevels" ]; then
         num_levels=$(cat "$gpu/num_pwrlevels" 2>/dev/null)
         case "$num_levels" in
             ''|*[!0-9]*) ;;
             *)
-                if [ "$num_levels" -gt 1 ]; then
-                    lowest_active=$((num_levels - 2))
+                if [ "$num_levels" -gt 2 ]; then
+                    lowest_active=$((num_levels - 3))
                     write_node "$gpu/min_pwrlevel" "$lowest_active"
                 fi
                 ;;
