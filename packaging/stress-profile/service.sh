@@ -10,7 +10,9 @@ write_node() {
     node="$1"
     value="$2"
     [ -w "$node" ] || return 1
-    echo "$value" > "$node" 2>/dev/null
+    current=$(cat "$node" 2>/dev/null)
+    [ "$current" = "$value" ] && return 0
+    printf '%s\\n' "$value" > "$node" 2>/dev/null
 }
 
 apply_cpu_governor() {
@@ -75,8 +77,11 @@ apply_io() {
         scheduler="$queue/scheduler"
         if [ -r "$scheduler" ]; then
             available=$(cat "$scheduler" 2>/dev/null)
-            case " $available " in
-                *" mq-deadline "*) write_node "$scheduler" mq-deadline ;;
+            # The active scheduler is bracketed (for example [mq-deadline]).
+            # Do not rewrite it every cycle: changing an elevator can drain queues.
+            case "$available" in
+                *"[mq-deadline]"*) : ;;
+                *"mq-deadline"*) write_node "$scheduler" mq-deadline ;;
             esac
         fi
     done
@@ -102,6 +107,34 @@ apply_cpuset() {
             thread_name=$(cat "$task/comm" 2>/dev/null)
             case "$thread_name" in
                 android.ui|InputDispatcher|InputReader|android.display|android.anim)
+                    # Avoid re-enrolling the same thread and resetting its
+                    # affinity on every watchdog pass.
+                    if grep -q ':cpuset:/top-app
+                    ;;
+            esac
+        done
+    done
+}
+
+LAST_SCREEN_STATE=""
+log "starting Beryllium STRESS runtime profile (no forced CPU floor; dynamic GPU active range)"
+# I/O elevator selection and system_server thread placement are boot-time
+# operations. Run them once instead of rescanning/re-enrolling threads forever.
+apply_io
+apply_cpuset
+
+# Keep lightweight CPU/GPU policy enforcement because vendor power services
+# may rewrite tunables. write_node is idempotent, so unchanged values are not
+# written back to sysfs.
+while true; do
+    apply_cpu_governor
+    apply_gpu
+    apply_memory
+    sleep 5
+done
+ "$task/cgroup" 2>/dev/null; then
+                        continue
+                    fi
                     # Move the individual TID first: taskset alone cannot
                     # escape the CPU mask imposed by the foreground cpuset.
                     if echo "$tid" > "$top_tasks" 2>/dev/null; then
