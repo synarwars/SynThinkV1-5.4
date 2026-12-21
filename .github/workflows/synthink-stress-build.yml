@@ -121,7 +121,7 @@ jobs:
           grep -q 'down_rate_limit_us = 10000' kernel/sched/cpufreq_schedutil.c
           grep -q 'input_boost_ms = 80' kernel/sched/walt/cpu-boost.c
           grep -q 'wake_boost_ms = 120' kernel/sched/walt/cpu-boost.c
-          grep -Fq '#define MIN_INPUT_INTERVAL (30 * USEC_PER_MSEC)' kernel/sched/walt/cpu-boost.c
+          grep -Fq '#define MIN_INPUT_INTERVAL (20 * USEC_PER_MSEC)' kernel/sched/walt/cpu-boost.c
           grep -Fq '#define WAKEUP_GESTURE 1' drivers/input/touchscreen/nt36xxx/nt36xxx.h
           grep -Fq '#define FTS_GESTURE_EN                          1' drivers/input/touchscreen/focaltech_touch_mi/focaltech_config.h
           grep -Fq '.compatible = "focaltech,focal"' drivers/input/touchscreen/focaltech_touch_mi/focaltech_core.c
@@ -132,7 +132,7 @@ jobs:
           grep -Fq 'dsi_tianma_fhd_nt36672a_video' compile.sh
           grep -Fq 'write_node "$boost/input_boost_ms" 120' packaging/stress-profile/service.sh
           grep -Fq '4:2092800 5:2092800 6:2092800 7:2092800' packaging/stress-profile/service.sh
-          grep -Fq 'lowest_active=$((num_levels - 3))' packaging/stress-profile/service.sh
+          grep -Fq 'lowest_active=$((num_levels - 2))' packaging/stress-profile/service.sh
           grep -Fq 'write_node "$boost/sched_boost_on_input" 1' packaging/stress-profile/service.sh
           grep -q 'qcom,initial-pwrlevel = <5>' arch/arm64/boot/dts/qcom/sdm845-gpu.dtsi
           grep -q 'pwr->max_pwrlevel = 0;' drivers/gpu/msm/kgsl_pwrctrl.c
