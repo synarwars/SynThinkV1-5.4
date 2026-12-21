@@ -36,8 +36,8 @@ apply_cpu_governor() {
     fi
 
     boost=/sys/devices/system/cpu/cpu_boost
-    write_node "$boost/input_boost_ms" 80
-    write_node "$boost/input_boost_freq" "0:1612800 1:1612800 2:1612800 3:1612800 4:1766400 5:1766400 6:1766400 7:1766400"
+    write_node "$boost/input_boost_ms" 120
+    write_node "$boost/input_boost_freq" "0:1612800 1:1612800 2:1612800 3:1612800 4:2092800 5:2092800 6:2092800 7:2092800"
     write_node "$boost/wake_boost_ms" 120
 }
 
