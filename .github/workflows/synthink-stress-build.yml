@@ -119,6 +119,8 @@ jobs:
           grep -q 'down_rate_limit_us = 10000' kernel/sched/cpufreq_schedutil.c
           grep -q 'input_boost_ms = 80' kernel/sched/walt/cpu-boost.c
           grep -q 'wake_boost_ms = 120' kernel/sched/walt/cpu-boost.c
+          grep -Fq '#define MIN_INPUT_INTERVAL (50 * USEC_PER_MSEC)' kernel/sched/walt/cpu-boost.c
+          grep -Fq 'lowest_active=$((num_levels - 2))' packaging/stress-profile/service.sh
           grep -q 'qcom,initial-pwrlevel = <5>' arch/arm64/boot/dts/qcom/sdm845-gpu.dtsi
           grep -q 'pwr->max_pwrlevel = 0;' drivers/gpu/msm/kgsl_pwrctrl.c
           grep -q 'pwr->min_pwrlevel = pwr->num_pwrlevels - 2;' drivers/gpu/msm/kgsl_pwrctrl.c
