@@ -19,10 +19,10 @@ apply_cpu_governor() {
     for policy in /sys/devices/system/cpu/cpufreq/policy*; do
         [ -d "$policy" ] || continue
         write_node "$policy/scaling_governor" schedutil
-        write_node "$policy/schedutil/up_rate_limit_us" 1000
-        write_node "$policy/schedutil/down_rate_limit_us" 10000
-        write_node "$policy/up_rate_limit_us" 1000
-        write_node "$policy/down_rate_limit_us" 10000
+        write_node "$policy/schedutil/up_rate_limit_us" 500
+        write_node "$policy/schedutil/down_rate_limit_us" 8000
+        write_node "$policy/up_rate_limit_us" 500
+        write_node "$policy/down_rate_limit_us" 8000
     done
 
     # WALT RTG tasks (top-app) request the BIG policy's actual maximum.
