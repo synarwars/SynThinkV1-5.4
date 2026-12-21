@@ -1880,6 +1880,9 @@ void nvt_ts_wakeup_gesture_report(uint8_t gesture_id, uint8_t *data)
 	}
 
 	if (keycode > 0) {
+		/* Hold the system awake only for a decoded, valid gesture. */
+		if (keycode == KEY_WAKEUP)
+			pm_wakeup_event(&ts->input_dev->dev, 5000);
 		input_report_key(ts->input_dev, keycode, 1);
 		input_sync(ts->input_dev);
 		input_report_key(ts->input_dev, keycode, 0);
@@ -2125,12 +2128,6 @@ static irqreturn_t nvt_ts_work_func(int irq, void *data)
 #endif /* MT_PROTOCOL_B */
 	int32_t i = 0;
 	int32_t finger_cnt = 0;
-
-#if WAKEUP_GESTURE
-	if (bTouchIsAwake == 0) {
-		pm_wakeup_event(&ts->input_dev->dev, 5000);
-	}
-#endif
 
 #ifdef CONFIG_NOVATEK_TRUSTED_TOUCH
 #ifndef CONFIG_ARCH_QTI_VM
@@ -3210,6 +3207,17 @@ static int32_t nvt_ts_suspend(struct device *dev)
 
 		ret = -EIO;
 		for (retry = 0; retry < 3; retry++) {
+			/*
+			 * EVENT_MAP_HOST_CMD lives in the event-buffer XDATA page.
+			 * Set the page explicitly: the previous transfer may have left
+			 * the controller pointing at FWINFO or another event register.
+			 */
+			ret = nvt_set_page(I2C_FW_Address,
+					ts->mmap->EVENT_BUF_ADDR | EVENT_MAP_HOST_CMD);
+			if (ret != 1) {
+				msleep(5);
+				continue;
+			}
 			ret = CTP_I2C_WRITE(ts->client, I2C_FW_Address, buf, 2);
 			if (ret == 1)
 				break;
