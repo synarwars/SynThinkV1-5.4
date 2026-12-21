@@ -123,6 +123,7 @@ jobs:
           grep -q 'wake_boost_ms = 120' kernel/sched/walt/cpu-boost.c
           grep -Fq '#define MIN_INPUT_INTERVAL (20 * USEC_PER_MSEC)' kernel/sched/walt/cpu-boost.c
           grep -Fq '#define WAKEUP_GESTURE 1' drivers/input/touchscreen/nt36xxx/nt36xxx.h
+          grep -Fq 'failed to enter wakeup gesture mode after retries' drivers/input/touchscreen/nt36xxx/nt36xxx.c
           grep -Fq '#define FTS_GESTURE_EN                          1' drivers/input/touchscreen/focaltech_touch_mi/focaltech_config.h
           grep -Fq '.compatible = "focaltech,focal"' drivers/input/touchscreen/focaltech_touch_mi/focaltech_core.c
           grep -qx 'CONFIG_TOUCHSCREEN_FTS_MI=y' arch/arm64/configs/vendor/synthink_defconfig
