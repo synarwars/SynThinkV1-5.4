@@ -408,10 +408,20 @@ static int dsi_panel_power_off(struct dsi_panel *panel)
 				 rc);
 	}
 
-	rc = dsi_panel_set_pinctrl_state(panel, false);
-	if (rc) {
-		DSI_ERR("[%s] failed set pinctrl state, rc=%d\n", panel->name,
-		       rc);
+#ifdef CONFIG_MACH_XIAOMI_SDM845
+	/*
+	 * NVT DT2W needs the touch-side pin state as well as its regulators
+	 * and reset line. Do not switch the panel pinctrl group to suspend
+	 * while the gesture controller owns the shared rails.
+	 */
+	if (!panel->tddi_doubleclick_flag)
+#endif
+	{
+		rc = dsi_panel_set_pinctrl_state(panel, false);
+		if (rc) {
+			DSI_ERR("[%s] failed set pinctrl state, rc=%d\n",
+				panel->name, rc);
+		}
 	}
 
 #ifdef CONFIG_MACH_XIAOMI_SDM845
