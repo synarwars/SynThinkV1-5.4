@@ -20,6 +20,7 @@ on:
       - 'arch/arm64/boot/dts/xiaomi/beryllium/**'
       - 'drivers/input/touchscreen/focaltech_touch_mi/**'
       - 'drivers/input/touchscreen/focaltech_touch/**'
+      - 'drivers/input/touchscreen/focaltech_touch_mi/**'
       - 'drivers/input/touchscreen/nt36xxx/**'
       - 'drivers/input/touchscreen/nt36xxx_los/**'
       - 'drivers/input/touchscreen/Makefile'
@@ -122,11 +123,17 @@ jobs:
           grep -q 'wake_boost_ms = 120' kernel/sched/walt/cpu-boost.c
           grep -Fq '#define MIN_INPUT_INTERVAL (30 * USEC_PER_MSEC)' kernel/sched/walt/cpu-boost.c
           grep -Fq '#define WAKEUP_GESTURE 1' drivers/input/touchscreen/nt36xxx/nt36xxx.h
-          grep -Fq '#define FTS_GESTURE_EN                          1' drivers/input/touchscreen/focaltech_touch/focaltech_config.h
-          grep -Fq '.compatible = "focaltech,focal"' drivers/input/touchscreen/focaltech_touch/focaltech_core.c
+          grep -Fq '#define FTS_GESTURE_EN                          1' drivers/input/touchscreen/focaltech_touch_mi/focaltech_config.h
+          grep -Fq '.compatible = "focaltech,focal"' drivers/input/touchscreen/focaltech_touch_mi/focaltech_core.c
+          grep -qx 'CONFIG_TOUCHSCREEN_FTS_MI=y' arch/arm64/configs/vendor/synthink_defconfig
+          grep -qx '# CONFIG_TOUCHSCREEN_FTS is not set' arch/arm64/configs/vendor/synthink_defconfig
+          grep -Fq 'KEY_WAKEUP, //GESTURE_DOUBLE_CLICK' drivers/input/touchscreen/nt36xxx/nt36xxx.c
+          grep -Fq 'dsi_ebbg_fhd_ft8719_video' compile.sh
+          grep -Fq 'dsi_tianma_fhd_nt36672a_video' compile.sh
           grep -Fq 'write_node "$boost/input_boost_ms" 120' packaging/stress-profile/service.sh
           grep -Fq '4:2092800 5:2092800 6:2092800 7:2092800' packaging/stress-profile/service.sh
-          grep -Fq 'lowest_active=$((num_levels - 2))' packaging/stress-profile/service.sh
+          grep -Fq 'lowest_active=$((num_levels - 3))' packaging/stress-profile/service.sh
+          grep -Fq 'write_node "$boost/sched_boost_on_input" 1' packaging/stress-profile/service.sh
           grep -q 'qcom,initial-pwrlevel = <5>' arch/arm64/boot/dts/qcom/sdm845-gpu.dtsi
           grep -q 'pwr->max_pwrlevel = 0;' drivers/gpu/msm/kgsl_pwrctrl.c
           grep -q 'pwr->min_pwrlevel = pwr->num_pwrlevels - 2;' drivers/gpu/msm/kgsl_pwrctrl.c
