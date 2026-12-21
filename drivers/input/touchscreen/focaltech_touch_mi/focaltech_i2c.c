@@ -95,10 +95,15 @@ int fts_i2c_read(struct i2c_client *client, char *writebuf, int writelen, char *
 			};
 			for (i = 0; i < I2C_RETRY_NUMBER; i++) {
 				ret = i2c_transfer(client->adapter, msgs, 2);
-				if (ret < 0) {
-					FTS_ERROR("[IIC]: i2c_transfer(write) error, ret=%d!!", ret);
-				} else
+				if (ret != ARRAY_SIZE(msgs)) {
+					FTS_ERROR("[IIC]: short read transfer, ret=%d, expected=%zu (try %d)",
+						 ret, ARRAY_SIZE(msgs), i + 1);
+					if (ret >= 0)
+						ret = -EIO;
+				} else {
+					ret = 0;
 					break;
+				}
 			}
 		} else {
 			struct i2c_msg msgs[] = {
@@ -111,10 +116,15 @@ int fts_i2c_read(struct i2c_client *client, char *writebuf, int writelen, char *
 			};
 			for (i = 0; i < I2C_RETRY_NUMBER; i++) {
 				ret = i2c_transfer(client->adapter, msgs, 1);
-				if (ret < 0) {
-					FTS_ERROR("[IIC]: i2c_transfer(read) error, ret=%d!!", ret);
-				} else
+				if (ret != ARRAY_SIZE(msgs)) {
+					FTS_ERROR("[IIC]: short write transfer, ret=%d, expected=%zu (try %d)",
+						 ret, ARRAY_SIZE(msgs), i + 1);
+					if (ret >= 0)
+						ret = -EIO;
+				} else {
+					ret = 0;
 					break;
+				}
 			}
 		}
 	}
