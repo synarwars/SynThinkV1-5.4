@@ -132,7 +132,7 @@ jobs:
           grep -Fq 'KEY_WAKEUP, //GESTURE_DOUBLE_CLICK' drivers/input/touchscreen/nt36xxx/nt36xxx.c
           grep -Fq 'dsi_ebbg_fhd_ft8719_video' compile.sh
           grep -Fq 'dsi_tianma_fhd_nt36672a_video' compile.sh
-          grep -Fq 'write_node "$boost/input_boost_ms" 120' packaging/stress-profile/service.sh
+          grep -Fq 'write_node "$boost/input_boost_ms" 150' packaging/stress-profile/service.sh
           grep -Fq '4:2092800 5:2092800 6:2092800 7:2092800' packaging/stress-profile/service.sh
           grep -Fq 'lowest_active=$((num_levels - 2))' packaging/stress-profile/service.sh
           grep -Fq 'write_node "$boost/sched_boost_on_input" 1' packaging/stress-profile/service.sh
@@ -157,11 +157,11 @@ jobs:
             ZIP_FILE="out-${{ matrix.touch }}/zip/SynThinkV1-NVT-STRESS-OC805.zip"
           else
             bash ./compile.sh --touch-fts
-            ZIP_FILE="out-stress/zip/SynThinkV1-FTS-STRESS-OC805.zip"
+            ZIP_FILE="out-${{ matrix.touch }}/zip/SynThinkV1-FTS-STRESS-OC805.zip"
           fi
           test -s "$ZIP_FILE"
           unzip -t "$ZIP_FILE"
-          sha256sum "$ZIP_FILE" | tee "out-stress/zip/SHA256SUMS-${{ matrix.touch }}.txt"
+          sha256sum "$ZIP_FILE" | tee "out-${{ matrix.touch }}/zip/SHA256SUMS-${{ matrix.touch }}.txt"
 
       - name: Upload separate STRESS artifact
         if: always()
@@ -169,8 +169,8 @@ jobs:
         with:
           name: SynThinkV1-${{ matrix.touch }}-STRESS
           path: |
-            out-stress/zip/SynThinkV1-${{ matrix.touch }}-STRESS-OC805.zip
-            out-stress/zip/SHA256SUMS-${{ matrix.touch }}.txt
+            out-${{ matrix.touch }}/zip/SynThinkV1-${{ matrix.touch }}-STRESS-OC805.zip
+            out-${{ matrix.touch }}/zip/SHA256SUMS-${{ matrix.touch }}.txt
             out-${{ matrix.touch }}/build.log
             out-${{ matrix.touch }}/warning.log
           if-no-files-found: warn
