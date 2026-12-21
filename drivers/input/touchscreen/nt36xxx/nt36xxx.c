@@ -2149,6 +2149,16 @@ static irqreturn_t nvt_ts_work_func(int irq, void *data)
 #endif
 #endif
 
+	/*
+	 * XDATA page selection is shared by firmware/status/gesture accesses.
+	 * Re-select the event-buffer page for each IRQ before reading points.
+	 */
+	ret = nvt_set_page(I2C_FW_Address, ts->mmap->EVENT_BUF_ADDR);
+	if (ret != 1) {
+		NVT_ERR("failed to select event buffer page (%d)\n", ret);
+		goto XFER_ERROR;
+	}
+
 	ret = CTP_I2C_READ(ts->client, I2C_FW_Address, point_data, POINT_DATA_LEN + 1);
 	if (ret < 0) {
 		NVT_ERR("CTP_I2C_READ failed.(%d)\n", ret);
