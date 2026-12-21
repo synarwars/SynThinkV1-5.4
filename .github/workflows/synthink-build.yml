@@ -49,7 +49,13 @@ permissions:
 
 jobs:
   build:
+    strategy:
+      fail-fast: false
+      matrix:
+        touchscreen: [nvt, fts]
     runs-on: ubuntu-22.04
+    env:
+      SYNTHINK_OUT_DIR: out-${{ matrix.touchscreen }}
     timeout-minutes: 360
     steps:
       - name: Checkout kernel source
@@ -113,19 +119,19 @@ jobs:
           test "$(command -v lz4)" = "$RUNNER_TEMP/lz4/bin/lz4"
           lz4 --version
           clang --version
-          make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 vendor/synthink_defconfig
-          grep -qx 'CONFIG_KSU=y' out/.config
-          grep -qx 'CONFIG_KSU_MANUAL_HOOK=y' out/.config
-          ! grep -q '^CONFIG_KSU_TRACEPOINT_HOOK=y' out/.config
-          grep -qx 'CONFIG_KSU_MANUAL_HOOK_AUTO_SETUID_HOOK=y' out/.config
-          grep -qx 'CONFIG_KSU_MANUAL_HOOK_AUTO_INITRC_HOOK=y' out/.config
-          grep -qx 'CONFIG_KSU_MANUAL_HOOK_AUTO_INPUT_HOOK=y' out/.config
-          grep -qx 'CONFIG_TOUCHSCREEN_NT36XXX_MI845=y' out/.config
-          grep -qx 'CONFIG_TOUCHSCREEN_FTS_MI=y' out/.config
-          grep -qx 'CONFIG_DRM_MSM=y' out/.config
-          grep -qx 'CONFIG_DRM_MSM_DSI=y' out/.config
-          grep -qx 'CONFIG_DRM_MSM_DSI_PLL=y' out/.config
-          grep -qx 'CONFIG_DRM_MSM_DSI_10NM_PHY=y' out/.config
+          make O="$SYNTHINK_OUT_DIR" ARCH=arm64 LLVM=1 LLVM_IAS=1 vendor/synthink_defconfig
+          grep -qx 'CONFIG_KSU=y' $SYNTHINK_OUT_DIR/.config
+          grep -qx 'CONFIG_KSU_MANUAL_HOOK=y' $SYNTHINK_OUT_DIR/.config
+          ! grep -q '^CONFIG_KSU_TRACEPOINT_HOOK=y' $SYNTHINK_OUT_DIR/.config
+          grep -qx 'CONFIG_KSU_MANUAL_HOOK_AUTO_SETUID_HOOK=y' $SYNTHINK_OUT_DIR/.config
+          grep -qx 'CONFIG_KSU_MANUAL_HOOK_AUTO_INITRC_HOOK=y' $SYNTHINK_OUT_DIR/.config
+          grep -qx 'CONFIG_KSU_MANUAL_HOOK_AUTO_INPUT_HOOK=y' $SYNTHINK_OUT_DIR/.config
+          grep -qx 'CONFIG_TOUCHSCREEN_NT36XXX_MI845=y' $SYNTHINK_OUT_DIR/.config
+          grep -qx 'CONFIG_TOUCHSCREEN_FTS_MI=y' $SYNTHINK_OUT_DIR/.config
+          grep -qx 'CONFIG_DRM_MSM=y' $SYNTHINK_OUT_DIR/.config
+          grep -qx 'CONFIG_DRM_MSM_DSI=y' $SYNTHINK_OUT_DIR/.config
+          grep -qx 'CONFIG_DRM_MSM_DSI_PLL=y' $SYNTHINK_OUT_DIR/.config
+          grep -qx 'CONFIG_DRM_MSM_DSI_10NM_PHY=y' $SYNTHINK_OUT_DIR/.config
           grep -q 'compatible = "novatek,NVT-ts_mi845";' arch/arm64/boot/dts/xiaomi/beryllium/beryllium-p0.dtsi
           grep -q 'compatible = "focaltech,focal";' arch/arm64/boot/dts/xiaomi/beryllium/beryllium-p0.dtsi
           grep -q 'pinctrl-names = "pmx_ts_active", "pmx_ts_suspend", "pmx_ts_release";' arch/arm64/boot/dts/xiaomi/beryllium/beryllium-p0.dtsi
@@ -133,44 +139,41 @@ jobs:
           grep -q 'beryllium_ts_release: beryllium_ts_release' arch/arm64/boot/dts/xiaomi/beryllium/beryllium-p0-pinctrl.dtsi
           grep -q -- '--touch-nvt' compile.sh
           grep -q -- '--touch-fts' compile.sh
-          grep -qx 'CONFIG_LTO=y' out/.config
-          grep -qx 'CONFIG_LTO_CLANG=y' out/.config
-          grep -qx 'CONFIG_THINLTO=y' out/.config
-          ! grep -q '^CONFIG_LTO_NONE=y' out/.config
-          grep -qx 'CONFIG_CLANG_VERSION=150007' out/.config
-          grep -q '^CONFIG_CC_VERSION_TEXT="ZyC clang version 15\.0\.7' out/.config
-          bash ./compile.sh --touch-nvt --dirty
-          grep -q -- '-- BakaSU version name:' out/build.log
-          cp out/build.log out/build-nvt.log
-          bash ./compile.sh --touch-fts --dirty
-          cp out/build.log out/build-fts.log
-          test -s out/drivers/kernelsu/built-in.a
+          grep -qx 'CONFIG_LTO=y' $SYNTHINK_OUT_DIR/.config
+          grep -qx 'CONFIG_LTO_CLANG=y' $SYNTHINK_OUT_DIR/.config
+          grep -qx 'CONFIG_THINLTO=y' $SYNTHINK_OUT_DIR/.config
+          ! grep -q '^CONFIG_LTO_NONE=y' $SYNTHINK_OUT_DIR/.config
+          grep -qx 'CONFIG_CLANG_VERSION=150007' $SYNTHINK_OUT_DIR/.config
+          grep -q '^CONFIG_CC_VERSION_TEXT="ZyC clang version 15\.0\.7' $SYNTHINK_OUT_DIR/.config
+          bash ./compile.sh --touch-${{ matrix.touchscreen }} --dirty
+          grep -q -- '-- BakaSU version name:' "$SYNTHINK_OUT_DIR/build.log"
+          cp "$SYNTHINK_OUT_DIR/build.log" "$SYNTHINK_OUT_DIR/build-${{ matrix.touchscreen }}.log"
+          test -s "$SYNTHINK_OUT_DIR/drivers/kernelsu/built-in.a"
+
 
       - name: Verify flashable ZIP
         run: |
           set -e
-          for TOUCH in NVT FTS; do
-            ZIP_FILE="out/zip/SynThinkV1-${TOUCH}-OC805.zip"
-            test -s "$ZIP_FILE"
-            unzip -t "$ZIP_FILE"
-            unzip -p "$ZIP_FILE" anykernel.sh | grep -qx "kernel.string=SynThinkV1-${TOUCH} by @synarwars"
-            unzip -p "$ZIP_FILE" anykernel.sh | grep -qx "device.name1=beryllium"
-            unzip -p "$ZIP_FILE" anykernel.sh | grep -qx "BLOCK=/dev/block/bootdevice/by-name/boot;"
-            unzip -p "$ZIP_FILE" anykernel.sh | grep -qx "IS_SLOT_DEVICE=0;"
-          done
-          sha256sum out/zip/SynThinkV1-{NVT,FTS}-OC805.zip | tee out/zip/SHA256SUMS.txt
+          TOUCH="${{ matrix.touchscreen }}"
+          ZIP_FILE="$SYNTHINK_OUT_DIR/zip/SynThinkV1-${TOUCH^^}-OC805.zip"
+          test -s "$ZIP_FILE"
+          unzip -t "$ZIP_FILE"
+          unzip -p "$ZIP_FILE" anykernel.sh | grep -qx "kernel.string=SynThinkV1-${TOUCH^^} by @synarwars"
+          unzip -p "$ZIP_FILE" anykernel.sh | grep -qx "device.name1=beryllium"
+          unzip -p "$ZIP_FILE" anykernel.sh | grep -qx "BLOCK=/dev/block/bootdevice/by-name/boot;"
+          unzip -p "$ZIP_FILE" anykernel.sh | grep -qx "IS_SLOT_DEVICE=0;"
+          sha256sum "$ZIP_FILE" | tee "$SYNTHINK_OUT_DIR/zip/SHA256SUMS.txt"
 
       - name: Upload recovery ZIP and build logs
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: SynThinkV1-beryllium-build
+          name: SynThinkV1-${{ matrix.touchscreen }}-beryllium-build
           path: |
-            out/zip/*.zip
-            out/zip/SHA256SUMS.txt
-            out/build.log
-            out/build-nvt.log
-            out/build-fts.log
-            out/warning.log
+            out-${{ matrix.touchscreen }}/zip/*.zip
+            out-${{ matrix.touchscreen }}/zip/SHA256SUMS.txt
+            out-${{ matrix.touchscreen }}/build.log
+            out-${{ matrix.touchscreen }}/build-${{ matrix.touchscreen }}.log
+            out-${{ matrix.touchscreen }}/warning.log
           if-no-files-found: warn
           retention-days: 14
