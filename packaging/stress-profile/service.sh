@@ -20,9 +20,9 @@ apply_cpu_governor() {
         [ -d "$policy" ] || continue
         write_node "$policy/scaling_governor" schedutil
         write_node "$policy/schedutil/up_rate_limit_us" 500
-        write_node "$policy/schedutil/down_rate_limit_us" 8000
+        write_node "$policy/schedutil/down_rate_limit_us" 4000
         write_node "$policy/up_rate_limit_us" 500
-        write_node "$policy/down_rate_limit_us" 8000
+        write_node "$policy/down_rate_limit_us" 4000
     done
 
     # WALT RTG tasks (top-app) request the BIG policy's actual maximum.
@@ -36,9 +36,9 @@ apply_cpu_governor() {
     fi
 
     boost=/sys/devices/system/cpu/cpu_boost
-    write_node "$boost/input_boost_ms" 120
-    write_node "$boost/input_boost_freq" "0:1612800 1:1612800 2:1612800 3:1612800 4:2092800 5:2092800 6:2092800 7:2092800"
-    write_node "$boost/wake_boost_ms" 120
+    write_node "$boost/input_boost_ms" 150
+    write_node "$boost/input_boost_freq" "0:1766400 1:1766400 2:1766400 3:1766400 4:2092800 5:2092800 6:2092800 7:2092800"
+    write_node "$boost/wake_boost_ms" 150
     # Allow input-triggered tasks to migrate promptly onto the BIG cluster.
     write_node "$boost/sched_boost_on_input" 1
 }
@@ -74,18 +74,33 @@ apply_memory() {
 }
 
 apply_io() {
-    for queue in /sys/block/*/queue; do
-        [ -d "$queue" ] || continue
-        scheduler="$queue/scheduler"
-        if [ -r "$scheduler" ]; then
-            available=$(cat "$scheduler" 2>/dev/null)
-            # The active scheduler is bracketed (for example [mq-deadline]).
-            # Do not rewrite it every cycle: changing an elevator can drain queues.
-            case "$available" in
-                *"[mq-deadline]"*) : ;;
-                *"mq-deadline"*) write_node "$scheduler" mq-deadline ;;
-            esac
-        fi
+    for device in /sys/block/*; do
+        [ -d "$device/queue" ] || continue
+        name=${device##*/}
+        # Device-mapper queues (dm-*) are stacked virtual devices. Their
+        # scheduler is normally "none"; select the elevator on the backing
+        # physical block queue instead of trying to change the dm queue.
+        case "$name" in
+            dm-*) continue ;;
+        esac
+        scheduler="$device/queue/scheduler"
+        [ -r "$scheduler" ] || continue
+        available=$(cat "$scheduler" 2>/dev/null)
+        case "$available" in
+            *"[mq-deadline]"*)
+                log "I/O $name: mq-deadline already active"
+                ;;
+            *"mq-deadline"*)
+                if write_node "$scheduler" mq-deadline; then
+                    log "I/O $name: selected mq-deadline"
+                else
+                    log "I/O $name: failed to select mq-deadline"
+                fi
+                ;;
+            *)
+                log "I/O $name: mq-deadline unavailable ($available)"
+                ;;
+        esac
     done
 }
 
