@@ -77,7 +77,7 @@ static bool sched_boost_active;
 static struct delayed_work input_boost_rem;
 static struct delayed_work wake_boost_rem;
 static u64 last_input_time;
-#define MIN_INPUT_INTERVAL (50 * USEC_PER_MSEC)
+#define MIN_INPUT_INTERVAL (30 * USEC_PER_MSEC)
 
 static DEFINE_PER_CPU(struct freq_qos_request, qos_req);
 
