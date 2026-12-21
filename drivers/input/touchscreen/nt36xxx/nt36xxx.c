@@ -3198,9 +3198,9 @@ static int32_t nvt_ts_suspend(struct device *dev)
 	buf[1] = 0x13;
 	/*
 	 * Some Beryllium panels need the gesture command retried after the
-	 * display blank transition. Do not arm IRQ wake unless the controller
-	 * accepted the command; otherwise an all-0xFF report can masquerade as
-	 * a gesture interrupt while the controller is not in gesture mode.
+	 * display blank transition. Select the event-buffer page before each
+	 * write. A successful I2C transfer is not a firmware acknowledgement,
+	 * but failed page/command transfers must never arm IRQ wake.
 	 */
 	{
 		int retry;
