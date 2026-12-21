@@ -285,11 +285,23 @@ def set_node_status(source, node, status):
 if variant == "nvt":
     text = set_node_status(text, "focaltech@38", "disabled")
     text = set_node_status(text, "novatek@62", "ok")
+    panel = "dsi_tianma_fhd_nt36672a_video"
 elif variant == "fts":
     text = set_node_status(text, "novatek@62", "disabled")
     text = set_node_status(text, "focaltech@38", "ok")
+    panel = "dsi_ebbg_fhd_ft8719_video"
 else:
     raise SystemExit("unsupported touchscreen variant: " + variant)
+
+# Select the matching panel driver as well as the touchscreen controller.
+# The FTS build targets the FT8719 panel; leaving the Tianma default selected
+# can pair an FTS controller with the wrong panel configuration.
+import re
+panel_re = re.compile(r'(?s)(&sde_dsi\\s*\\{.*?qcom,dsi-default-panel\\s*=\\s*<)&[A-Za-z0-9_]+(>\\s*;)')
+text, panel_count = panel_re.subn(
+    lambda match: match.group(1) + panel + match.group(2), text, count=1)
+if panel_count != 1:
+    raise SystemExit("could not select matching DSI panel for " + variant)
 
 path.write_text(text)
 PY
@@ -298,11 +310,13 @@ PY
     if [[ "$TOUCH_VARIANT" == "nvt" ]]; then
         grep -A3 'novatek@62 {' "$file" | grep -q 'status = "ok";'
         grep -A3 'focaltech@38 {' "$file" | grep -q 'status = "disabled";'
+        grep -Fq 'qcom,dsi-default-panel = <&dsi_tianma_fhd_nt36672a_video>;' "$file"
     else
         grep -A3 'novatek@62 {' "$file" | grep -q 'status = "disabled";'
         grep -A3 'focaltech@38 {' "$file" | grep -q 'status = "ok";'
+        grep -Fq 'qcom,dsi-default-panel = <&dsi_ebbg_fhd_ft8719_video>;' "$file"
     fi
-    log_success "Only $TOUCH_VARIANT touchscreen node is enabled"
+    log_success "Only $TOUCH_VARIANT touchscreen and matching panel are enabled"
 }
 
 disable_audio_configs() {
