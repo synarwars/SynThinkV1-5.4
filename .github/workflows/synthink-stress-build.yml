@@ -34,8 +34,9 @@ on:
       - '.github/workflows/synthink-stress-build.yml'
 
 concurrency:
-  group: synthink-beryllium-stress-${{ github.ref }}
-  cancel-in-progress: true
+  group: synthink-beryllium-stress-${{ github.workflow }}-${{ github.ref }}
+  # Do not kill a long kernel build when another source commit is pushed.
+  cancel-in-progress: false
 
 permissions:
   contents: read
@@ -55,7 +56,7 @@ jobs:
       SYNTHINK_DEFCONFIG: vendor/synthink_defconfig
       SYNTHINK_CONFIG_FRAGMENT: arch/arm64/configs/vendor/xiaomi/beryllium-stress.config
       SYNTHINK_TOOLCHAIN: clang
-      SYNTHINK_OUT_DIR: out-stress
+      SYNTHINK_OUT_DIR: out-${{ matrix.touch }}
       SYNTHINK_NAME_SUFFIX: -STRESS
     steps:
       - name: Checkout exact experimental commit
@@ -108,7 +109,7 @@ jobs:
       - name: Verify isolated profile inputs
         run: |
           set -eux
-          test "$SYNTHINK_OUT_DIR" = out-stress
+          test "$SYNTHINK_OUT_DIR" = "out-${{ matrix.touch }}"
           test -f "$SYNTHINK_CONFIG_FRAGMENT"
           grep -qx 'CONFIG_LTO_CLANG=y' arch/arm64/configs/vendor/synthink_defconfig
           grep -qx 'CONFIG_THINLTO=y' arch/arm64/configs/vendor/synthink_defconfig
@@ -153,7 +154,7 @@ jobs:
           set -e
           if [ "${{ matrix.touch }}" = "NVT" ]; then
             bash ./compile.sh --touch-nvt
-            ZIP_FILE="out-stress/zip/SynThinkV1-NVT-STRESS-OC805.zip"
+            ZIP_FILE="out-${{ matrix.touch }}/zip/SynThinkV1-NVT-STRESS-OC805.zip"
           else
             bash ./compile.sh --touch-fts
             ZIP_FILE="out-stress/zip/SynThinkV1-FTS-STRESS-OC805.zip"
@@ -170,7 +171,7 @@ jobs:
           path: |
             out-stress/zip/SynThinkV1-${{ matrix.touch }}-STRESS-OC805.zip
             out-stress/zip/SHA256SUMS-${{ matrix.touch }}.txt
-            out-stress/build.log
-            out-stress/warning.log
+            out-${{ matrix.touch }}/build.log
+            out-${{ matrix.touch }}/warning.log
           if-no-files-found: warn
           retention-days: 14
