@@ -55,7 +55,7 @@ apply_gpu() {
             ''|*[!0-9]*) ;;
             *)
                 if [ "$num_levels" -gt 2 ]; then
-                    lowest_active=$((num_levels - 3))
+                    lowest_active=$((num_levels - 2))
                     write_node "$gpu/min_pwrlevel" "$lowest_active"
                 fi
                 ;;
