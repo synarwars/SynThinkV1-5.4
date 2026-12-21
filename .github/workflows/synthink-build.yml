@@ -8,6 +8,7 @@ on:
       - 'arch/arm64/configs/vendor/synthink_defconfig'
       - 'compile.sh'
       - 'packaging/beryllium-anykernel.sh'
+      - 'packaging/stress-profile/**'
       - 'gcompile.sh'
       - 'drivers/input/touchscreen/focaltech_touch_mi/**'
       - 'drivers/input/touchscreen/nt36xxx/**'
@@ -30,6 +31,7 @@ on:
       - 'arch/arm64/configs/vendor/synthink_defconfig'
       - 'compile.sh'
       - 'packaging/beryllium-anykernel.sh'
+      - 'packaging/stress-profile/**'
       - 'gcompile.sh'
       - 'drivers/input/touchscreen/focaltech_touch_mi/**'
       - 'drivers/input/touchscreen/nt36xxx/**'
@@ -139,6 +141,8 @@ jobs:
           grep -q 'beryllium_ts_release: beryllium_ts_release' arch/arm64/boot/dts/xiaomi/beryllium/beryllium-p0-pinctrl.dtsi
           grep -q -- '--touch-nvt' compile.sh
           grep -q -- '--touch-fts' compile.sh
+          sh -n packaging/stress-profile/service.sh
+          sh -n packaging/stress-profile/post-fs-data.sh
           grep -qx 'CONFIG_LTO=y' $SYNTHINK_OUT_DIR/.config
           grep -qx 'CONFIG_LTO_CLANG=y' $SYNTHINK_OUT_DIR/.config
           grep -qx 'CONFIG_THINLTO=y' $SYNTHINK_OUT_DIR/.config
