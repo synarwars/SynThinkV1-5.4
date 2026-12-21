@@ -297,7 +297,7 @@ else:
 # The FTS build targets the FT8719 panel; leaving the Tianma default selected
 # can pair an FTS controller with the wrong panel configuration.
 import re
-panel_re = re.compile(r'(?s)(&sde_dsi\\s*\\{.*?qcom,dsi-default-panel\\s*=\\s*<)&[A-Za-z0-9_]+(>\\s*;)')
+panel_re = re.compile(r'(?s)(&sde_dsi\s*\{.*?qcom,dsi-default-panel\s*=\s*<)&[A-Za-z0-9_]+(>\s*;)')
 text, panel_count = panel_re.subn(
     lambda match: match.group(1) + panel + match.group(2), text, count=1)
 if panel_count != 1:
