@@ -449,7 +449,9 @@ generate_defconfig() {
             "CONFIG_QTI_THERMAL=y" \
             "CONFIG_QCOM_SPMI_TEMP_ALARM=y" \
             "CONFIG_MSM_BCL_PERIPHERAL_CTL=y" \
-            "CONFIG_MQ_IOSCHED_DEADLINE=y"; do
+            "CONFIG_MQ_IOSCHED_DEADLINE=y" \
+            "CONFIG_MQ_IOSCHED_KYBER=y" \
+            "CONFIG_IOSCHED_BFQ=y"; do
             grep -qx "$required" "$OUT_DIR/.config" || {
                 log_error "Required STRESS setting missing after olddefconfig: $required"
                 exit 1
